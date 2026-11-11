@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OneBoard Chess</string>
+
+    <!-- S01 Home -->
+
+    <!-- S02 New game sheet -->
+
+    <!-- S03 Game -->
+
+    <!-- S04 Promotion picker -->
+
+    <!-- S05 Result dialog -->
+
+    <!-- S06 Puzzle -->
+
+    <!-- S07 Themes and stats -->
+
+    <!-- S08 Music -->
+
+    <!-- S09 Now Playing and S10 Mini player -->
+
+    <!-- S11 Online tab -->
+
+    <!-- S12 Settings -->
+
+    <!-- S13 About and credits -->
+
+    <!-- S14 State component -->
+</resources>
