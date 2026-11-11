@@ -1,0 +1,27 @@
+# Secrets and machine-local SDK path (AC-30)
+local.properties
+*.jks
+*.keystore
+
+# Windows download markers
+*:Zone.Identifier
+
+# Gradle / Android build output
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+.kotlin/
+captures/
+*.apk
+*.ap_
+*.aab
+output-metadata.json
+
+# Rust build output
+engine/target/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
