@@ -1,0 +1,7 @@
+# Written by scripts/build-engine.sh. T25 checks the checksums against the committed files.
+crate=oneboard_engine features=none
+rustc=rustc 1.96.0 (ac68faa20 2026-05-25)
+cargo-ndk=cargo-ndk 4.1.2
+ndk=30.0.16248370
+arm64-v8a sha256=afc2cddede667c2acc5cea813ebb8993b3056ad6abc502b8131ab81f1b9125bd bytes=1234256 load_align=0x4000
+x86_64 sha256=12354e6e7a701f6764d73b0303473690f1f94ba355a18038649d440f49660ab4 bytes=1227264 load_align=0x4000

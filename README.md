@@ -29,6 +29,30 @@ The Jamendo `client_id` is read through `BuildConfig.JAMENDO_CLIENT_ID` and is n
 ./gradlew lintDebug
 ```
 
+## Engine (native library)
+
+The Rust engine ships as `liboneboard_engine.so` for `arm64-v8a` and `x86_64`, committed in
+`app/src/main/jniLibs/`. Gradle does not run Cargo, so the app builds with JDK and the Android SDK only.
+`engine/BUILD_INFO.txt` records the toolchain and the SHA-256 of each library.
+
+To rebuild the libraries (only after changing `engine/`), install once:
+
+```bash
+rustup target add aarch64-linux-android x86_64-linux-android
+cargo install cargo-ndk
+sdkmanager "ndk;30.0.16248370"   # any NDK r28 or newer
+```
+
+Then:
+
+```bash
+scripts/build-engine.sh                   # writes jniLibs/ and engine/BUILD_INFO.txt
+./gradlew assembleDebug -PbuildEngine=true   # or: run the script before every build
+cd engine && cargo test                   # engine and bridge host tests
+```
+
+The script finds the NDK through `ANDROID_NDK_HOME`, or the newest `ndk/*` under `sdk.dir`.
+
 ## Docs
 
 - Spec (acceptance baseline): `docs/spec/`

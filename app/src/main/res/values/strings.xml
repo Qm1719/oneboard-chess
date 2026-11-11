@@ -27,4 +27,9 @@
     <!-- S13 About and credits -->
 
     <!-- S14 State component -->
+
+    <!-- Temporary T05 engine check (debug builds only; replaced by the T21 self-test) -->
+    <string name="debug_engine_check">Engine check</string>
+    <string name="debug_engine_result">%1$s\nperft(start, 3) = %2$,d</string>
+    <string name="debug_engine_unavailable">Engine unavailable</string>
 </resources>
