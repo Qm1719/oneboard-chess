@@ -64,6 +64,18 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// The engine .so files in src/main/jniLibs are committed; Gradle does not run Cargo (AC-35).
+// Developers with Rust, the NDK and cargo-ndk can opt in: ./gradlew assembleDebug -PbuildEngine=true
+if (providers.gradleProperty("buildEngine").orNull == "true") {
+    val buildEngine = tasks.register<Exec>("buildEngine") {
+        group = "build"
+        description = "Rebuilds liboneboard_engine.so with scripts/build-engine.sh"
+        workingDir = rootDir
+        commandLine("bash", "scripts/build-engine.sh")
+    }
+    tasks.named("preBuild") { dependsOn(buildEngine) }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
