@@ -1,0 +1,8 @@
+[package]
+name = "oneboard_engine"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "JNI bridge for OneBoard Chess (placeholder until T05)"
+
+[dependencies]

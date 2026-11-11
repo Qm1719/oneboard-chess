@@ -1,0 +1,38 @@
+[package]
+name = "oppochess"
+version = "0.1.0"
+edition = "2021"
+description = "Hybrid Rust chess engine + Stockfish NNUE (C++ FFI)"
+license = "GPL-3.0-or-later"
+rust-version = "1.70"
+
+[lib]
+name = "oppochess"
+path = "src/lib.rs"
+
+[[bin]]
+name = "oppochess"
+path = "src/main.rs"
+
+[dependencies]
+rand = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+shakmaty = { version = "0.30.1", optional = true }
+shakmaty-syzygy = { version = "0.28.1", optional = true }
+
+# Only the Windows NNUE build loads the MinGW DLL at run time.
+[target.'cfg(windows)'.dependencies]
+libloading = "0.8"
+
+[features]
+# Default is pure Rust: no C or C++ is compiled (phone build of T05).
+default = []
+# Stockfish NNUE evaluation (C++, sources in ../stockfish). The network path is passed in.
+nnue = []
+# Syzygy tablebase probing (desktop only).
+syzygy = ["dep:shakmaty", "dep:shakmaty-syzygy"]
+# SQLite experience book and extra opening lines (desktop only).
+expbook = ["dep:rusqlite"]
+
+[build-dependencies]
+cc = "1.2"
