@@ -11,7 +11,6 @@ pub mod experience_book;
 pub mod experience_book;
 pub mod level_policy;
 pub mod position;
-pub mod rules;
 pub mod see;
 pub mod sf_nnue_bridge;
 #[cfg(feature = "syzygy")]
