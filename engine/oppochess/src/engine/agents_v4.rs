@@ -1,21 +1,23 @@
 //! Minimax search agent (mirrors engine/agents_v4.py).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 thread_local! {
     static SEARCH_CANCEL: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+    static TUNABLES: Cell<Tunables> = const { Cell::new(Tunables::PHONE) };
 }
 
-fn set_search_cancel(cancel: Option<Arc<AtomicBool>>) {
+#[cfg(test)]
+pub(crate) fn set_search_cancel(cancel: Option<Arc<AtomicBool>>) {
     SEARCH_CANCEL.with(|c| *c.borrow_mut() = cancel);
 }
 
-fn search_cancelled() -> bool {
+pub(crate) fn search_cancelled() -> bool {
     SEARCH_CANCEL.with(|c| {
         c.borrow()
             .as_ref()
@@ -23,8 +25,93 @@ fn search_cancelled() -> bool {
     })
 }
 
+/// Search switches that used to be read from `V4_*` environment variables at every node.
+/// The desktop `Agent::choose_move`/`ponder` path reads them once per search (`from_env`);
+/// `choose_move_cancellable` (the phone path) uses `PHONE`: no environment reads, no stdout.
+#[derive(Clone, Copy, Debug)]
+struct Tunables {
+    pvs: bool,
+    null_move: bool,
+    razoring: bool,
+    futility: bool,
+    iid: bool,
+    upcoming_rep: bool,
+    move_overhead_ms: i32,
+    search_info: bool,
+    uci_info: bool,
+    mate: mate_mode::MateModeConfig,
+}
+
+impl Tunables {
+    /// Same values as an unset environment, with all output off.
+    const PHONE: Tunables = Tunables {
+        pvs: true,
+        null_move: true,
+        razoring: true,
+        futility: true,
+        iid: true,
+        upcoming_rep: true,
+        move_overhead_ms: 120,
+        search_info: false,
+        uci_info: false,
+        mate: mate_mode::MateModeConfig::DEFAULT,
+    };
+
+    fn from_env() -> Self {
+        Self {
+            pvs: env_int("V4_PVS", 1) != 0,
+            null_move: env_int("V4_NULL_MOVE", 1) != 0,
+            razoring: env_int("V4_RAZORING", 1) != 0,
+            futility: env_int("V4_FUTILITY", 1) != 0,
+            iid: env_int("V4_IID", 1) != 0,
+            upcoming_rep: env_int("V4_UPCOMING_REP_EN", 1) != 0,
+            move_overhead_ms: env_int("V4_MOVE_OVERHEAD_MS", 120),
+            search_info: std::env::var("V4_SEARCH_INFO")
+                .map(|v| {
+                    let v = v.trim().to_ascii_lowercase();
+                    matches!(v.as_str(), "1" | "true" | "yes" | "on")
+                })
+                .unwrap_or(false),
+            uci_info: true,
+            mate: mate_mode::MateModeConfig::from_env(),
+        }
+    }
+}
+
+#[inline]
+fn tun() -> Tunables {
+    TUNABLES.with(|t| t.get())
+}
+
+/// Sets the cancel flag and tunables for one search on this thread; restores them on drop
+/// (also when the search panics, so a later search on the same thread starts clean).
+struct SearchScope {
+    prev_cancel: Option<Arc<AtomicBool>>,
+    prev_tun: Tunables,
+}
+
+impl SearchScope {
+    fn enter(cancel: Option<Arc<AtomicBool>>, tunables: Tunables) -> Self {
+        let prev_cancel = SEARCH_CANCEL.with(|c| c.replace(cancel));
+        let prev_tun = TUNABLES.with(|t| t.replace(tunables));
+        Self {
+            prev_cancel,
+            prev_tun,
+        }
+    }
+}
+
+impl Drop for SearchScope {
+    fn drop(&mut self) {
+        let c = self.prev_cancel.take();
+        SEARCH_CANCEL.with(|s| *s.borrow_mut() = c);
+        TUNABLES.with(|t| t.set(self.prev_tun));
+    }
+}
+
+use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::Rng;
+use rand::{Rng, SeedableRng};
 
 use crate::data::opening_book_v4::pick_book_move;
 use crate::engine::bitboard::{file_of, rank_of};
@@ -48,12 +135,7 @@ const STATIC_QUEEN_PROMO_BIAS_CP: i32 = 100;
 const OPENING_BOOK_MAX_FULLMOVE: u16 = 5;
 
 fn search_info_enabled() -> bool {
-    std::env::var("V4_SEARCH_INFO")
-        .map(|v| {
-            let v = v.trim().to_ascii_lowercase();
-            matches!(v.as_str(), "1" | "true" | "yes" | "on")
-        })
-        .unwrap_or(false)
+    tun().search_info
 }
 
 fn emit_v4_info_line(line: &str) {
@@ -96,6 +178,9 @@ fn extract_pv_from_tt(pos: &Position, tt: &TranspositionTable, max_plies: usize)
 
 /// Standard UCI info (lichess-bot `!eval` / python-chess `INFO_ALL`).
 fn emit_uci_info(depth: i32, score: i32, nodes: u64, elapsed_s: f64, pv: &[Move]) {
+    if !tun().uci_info {
+        return;
+    }
     let time_ms = (elapsed_s * 1000.0).max(0.0) as u64;
     let nps = if elapsed_s > 0.0 {
         (nodes as f64 / elapsed_s) as u64
@@ -119,6 +204,9 @@ fn emit_uci_info(depth: i32, score: i32, nodes: u64, elapsed_s: f64, pv: &[Move]
 }
 
 fn emit_instant_uci_info(pos: &Position, mv: Move, disable_nnue: bool) {
+    if !tun().uci_info {
+        return;
+    }
     let sc = eval_current(pos, disable_nnue);
     emit_uci_info(1, sc, 0, 0.0, std::slice::from_ref(&mv));
 }
@@ -865,23 +953,23 @@ fn order_score(
 }
 
 fn sf_pvs_enabled() -> bool {
-    env_int("V4_PVS", 1) != 0
+    tun().pvs
 }
 
 fn sf_null_move_enabled() -> bool {
-    env_int("V4_NULL_MOVE", 1) != 0
+    tun().null_move
 }
 
 fn sf_razoring_enabled() -> bool {
-    env_int("V4_RAZORING", 1) != 0
+    tun().razoring
 }
 
 fn sf_futility_enabled() -> bool {
-    env_int("V4_FUTILITY", 1) != 0
+    tun().futility
 }
 
 fn sf_iid_enabled() -> bool {
-    env_int("V4_IID", 1) != 0
+    tun().iid
 }
 
 fn futility_margin(depth: i32) -> i32 {
@@ -964,7 +1052,7 @@ fn alpha_beta(
     if ply > 0
         && !pv
         && alpha < 0
-        && env_int("V4_UPCOMING_REP_EN", 1) != 0
+        && tun().upcoming_rep
         && upcoming_repetition(pos, key_hist, ply, rep)
     {
         let ds = value_draw(*nodes);
@@ -1311,7 +1399,7 @@ fn quiescence(
     }
     if ply > 0
         && alpha < 0
-        && env_int("V4_UPCOMING_REP_EN", 1) != 0
+        && tun().upcoming_rep
         && upcoming_repetition(pos, key_hist, ply, rep)
     {
         let ds = value_draw(*nodes);
@@ -1597,16 +1685,97 @@ pub trait Agent: Send {
     ) {
     }
     fn last_info_string(&self) -> Option<&str>;
+
+    /// One search under a hard deadline; used by `choose_move_cancellable`, which sets the
+    /// cancel flag for this thread. The default ignores the deadline's fine control and
+    /// reports depth 0 and 0 nodes.
+    fn choose_move_hard_limit(
+        &mut self,
+        pos: &Position,
+        depth_limit: Option<i32>,
+        hard_limit_ms: u64,
+        _deadline: Instant,
+        repetition_base: Option<&HashMap<u64, i32>>,
+        key_history: Option<&[u64]>,
+    ) -> SearchOutcome {
+        match self.choose_move(
+            pos,
+            Some(hard_limit_ms as f64 / 1000.0),
+            depth_limit,
+            repetition_base,
+            key_history,
+            None,
+        ) {
+            Some(mv) => SearchOutcome::Move(mv, 0, 0),
+            None => SearchOutcome::NoMove,
+        }
+    }
+}
+
+/// Result of `choose_move_cancellable` (`api.md` §1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchOutcome {
+    /// Move, last completed depth (0 for book, forced or random moves), nodes searched.
+    Move(Move, i32, u64),
+    /// The cancel flag was set; the move must not be played.
+    Cancelled,
+    /// The side to move has no legal move.
+    NoMove,
+    /// The skill needs NNUE and no network is loaded (bridge `err code=nnue_missing`).
+    NnueMissing,
+}
+
+/// Searches `pos` to `depth_limit` (and the skill's cap) unless `hard_limit_ms` runs out,
+/// then returns the best move of the last finished depth. Setting `cancel` stops the search
+/// at the next node check (`Cancelled`). Never reads environment variables and never writes
+/// to stdout. `repetition` counts the positions of the game so far; `key_history` is the
+/// list of their keys, oldest first, ending with `pos.key` (both may be empty).
+pub fn choose_move_cancellable(
+    agent: &mut dyn Agent,
+    pos: &Position,
+    depth_limit: Option<i32>,
+    hard_limit_ms: u64,
+    repetition: &HashMap<u64, i32>,
+    key_history: &[u64],
+    cancel: Arc<AtomicBool>,
+) -> SearchOutcome {
+    let deadline = Instant::now() + Duration::from_millis(hard_limit_ms);
+    if cancel.load(Ordering::Relaxed) {
+        return SearchOutcome::Cancelled;
+    }
+    if pos.legal_moves().is_empty() {
+        return SearchOutcome::NoMove;
+    }
+    let _scope = SearchScope::enter(Some(Arc::clone(&cancel)), Tunables::PHONE);
+    let rep = (!repetition.is_empty()).then_some(repetition);
+    let keys = (!key_history.is_empty()).then_some(key_history);
+    let out = agent.choose_move_hard_limit(pos, depth_limit, hard_limit_ms, deadline, rep, keys);
+    if cancel.load(Ordering::Relaxed) {
+        SearchOutcome::Cancelled
+    } else {
+        out
+    }
 }
 
 pub struct RandomAgent {
     last_info_string: Option<String>,
+    /// Seeded generator for reproducible games; `None` uses the thread RNG.
+    rng: Option<StdRng>,
 }
 
 impl RandomAgent {
     pub fn new() -> Self {
         Self {
             last_info_string: None,
+            rng: None,
+        }
+    }
+
+    /// Same seed, same positions → same moves.
+    pub fn with_seed(seed: u64) -> Self {
+        Self {
+            last_info_string: None,
+            rng: Some(StdRng::seed_from_u64(seed)),
         }
     }
 }
@@ -1632,8 +1801,10 @@ impl Agent for RandomAgent {
         if moves.is_empty() {
             return None;
         }
-        let mut rng = rand::thread_rng();
-        moves.choose(&mut rng).copied()
+        match self.rng.as_mut() {
+            Some(rng) => moves.choose(rng).copied(),
+            None => moves.choose(&mut rand::thread_rng()).copied(),
+        }
     }
 
     fn last_info_string(&self) -> Option<&str> {
@@ -1642,6 +1813,7 @@ impl Agent for RandomAgent {
 }
 
 pub struct MinimaxAgent {
+    /// 2..=10 for `new`; 0 for an agent built with `with_skill`.
     pub level: u8,
     skill: SkillConfig,
     base_depth: i32,
@@ -1649,21 +1821,47 @@ pub struct MinimaxAgent {
     last_info_string: Option<String>,
     /// SF `bestPreviousAverageScore` — final score from the prior search.
     last_root_avg_score: Option<f64>,
+    /// Last completed iterative-deepening depth of the last search (0: no search ran).
+    last_depth: i32,
+    /// Nodes visited by the last search.
+    last_nodes: u64,
 }
+
+/// Depth limit of a hard-limit search when neither the caller nor the skill caps it.
+const UNCAPPED_MAX_DEPTH: i32 = 32;
 
 impl MinimaxAgent {
     pub fn new(level: u8) -> Self {
         let level = level.clamp(2, 10);
+        Self::build(level, skill_for_level(level))
+    }
+
+    /// Agent with an explicit skill (the app's level table, `levels.rs`).
+    pub fn with_skill(skill: SkillConfig) -> Self {
+        Self::build(0, skill)
+    }
+
+    fn build(level: u8, skill: SkillConfig) -> Self {
         Self {
             level,
-            skill: skill_for_level(level),
+            skill,
             base_depth: 7,
             tt: TranspositionTable::default(),
             last_info_string: None,
             last_root_avg_score: None,
+            last_depth: 0,
+            last_nodes: 0,
         }
     }
 
+    pub fn skill(&self) -> SkillConfig {
+        self.skill
+    }
+
+    /// `hard_deadline`: the phone path (`choose_move_cancellable`). Iterative deepening runs
+    /// to the depth cap unless the deadline is reached, then the best move of the last
+    /// finished depth is returned. No soft time management, no minimum-depth floor.
+    #[allow(clippy::too_many_arguments)]
     fn choose_move_inner(
         &mut self,
         pos: &Position,
@@ -1673,15 +1871,26 @@ impl MinimaxAgent {
         key_history: Option<&[u64]>,
         search_time: Option<SearchTime>,
         pondering: bool,
+        hard_deadline: Option<Instant>,
     ) -> Option<Move> {
         self.last_info_string = None;
+        self.last_depth = 0;
+        self.last_nodes = 0;
+        let hard = hard_deadline.is_some();
         let key_hist: Vec<u64> = key_history
             .map(|k| k.to_vec())
             .unwrap_or_else(|| vec![pos.key]);
 
+        // The hard-limit path does not use the clock-based time manager: `timeman::search_deadline`
+        // treats the budget as the whole remaining clock and keeps 2.5 s back, which is why a
+        // `movetime 1000` search stopped after ~50 ms (engine-audit §7).
+        let search_time = if hard { None } else { search_time };
         let st = search_time.or_else(|| {
+            if hard {
+                return None;
+            }
             time_limit_s.map(|t| {
-                let overhead = env_int("V4_MOVE_OVERHEAD_MS", 120).max(0) as u64;
+                let overhead = tun().move_overhead_ms.max(0) as u64;
                 SearchTime::from_seconds(t, overhead)
             })
         });
@@ -1704,7 +1913,7 @@ impl MinimaxAgent {
                 }
             }
 
-            if let Some(eg) = mate_mode::endgame_tb_mate_mode_bestmove(pos) {
+            if let Some(eg) = mate_mode::endgame_tb_mate_mode_bestmove(pos, &tun().mate) {
                 let msg = format!("endgame_tb {}", eg.uci());
                 self.last_info_string = Some(msg);
                 return return_with_uci_info(pos, eg, disable_nnue, pondering);
@@ -1826,7 +2035,7 @@ impl MinimaxAgent {
         }
 
         if !pondering {
-            if let Some(mm) = mate_mode::mate_mode_bestmove(pos, time_limit_s, repetition_base) {
+            if let Some(mm) = mate_mode::mate_mode_bestmove(pos, time_limit_s, repetition_base, &tun().mate) {
                 let msg = format!("mate_mode {}", mm.uci());
                 self.last_info_string = Some(match self.last_info_string.take() {
                     Some(s) => format!("{s} {msg}"),
@@ -1838,10 +2047,12 @@ impl MinimaxAgent {
 
         let deadline = if pondering {
             None
+        } else if hard_deadline.is_some() {
+            hard_deadline
         } else if let Some(st) = st {
             timeman::search_deadline(&st)
         } else if time_limit_s.is_some_and(|t| t > 0.0) {
-            let overhead_ms = env_int("V4_MOVE_OVERHEAD_MS", 120);
+            let overhead_ms = tun().move_overhead_ms;
             let overhead_s = (overhead_ms as f64 / 1000.0).clamp(0.0, 1.0);
             let budget_s = ((time_limit_s.unwrap() - overhead_s).max(0.0)) * 0.92;
             Some(Instant::now() + std::time::Duration::from_secs_f64(budget_s))
@@ -1858,7 +2069,7 @@ impl MinimaxAgent {
         let mut root_hist = HashMap::new();
         let mut p = pos.clone();
         for &mv in &moves {
-            if past_deadline(deadline) {
+            if past_deadline(deadline) || search_cancelled() {
                 break;
             }
             let defl = pawn_deflection_bonus(pos, mv, 4);
@@ -1886,7 +2097,7 @@ impl MinimaxAgent {
         };
         history.extend(root_hist);
 
-        let min_d = cfg.min_search_depth.max(1);
+        let min_d = if hard { 1 } else { cfg.min_search_depth.max(1) };
 
         let mut last_score = 0;
         let mut prev_best_uci: Option<String> = None;
@@ -1898,7 +2109,11 @@ impl MinimaxAgent {
         let mut previous_time_reduction = 1.0f64;
         let t_start = Instant::now();
 
-        let mut max_depth = self.base_depth + if deadline.is_some() { 12 } else { 0 };
+        let mut max_depth = if hard {
+            UNCAPPED_MAX_DEPTH
+        } else {
+            self.base_depth + if deadline.is_some() { 12 } else { 0 }
+        };
         if let Some(st) = st {
             let budget_s = st.maximum_ms / 1000.0;
             if budget_s < 2.5 {
@@ -1913,12 +2128,12 @@ impl MinimaxAgent {
             max_depth = d.max(1);
         }
         if let Some(cap) = cfg.quick_depth_cap {
-            max_depth = max_depth.min(cap);
+            max_depth = max_depth.min(cap.max(1));
         }
         if cfg.shallow_one_prob > 0.0 && rand::thread_rng().gen::<f64>() < cfg.shallow_one_prob {
             max_depth = max_depth.min(1);
         }
-        if cfg.min_search_depth > 1 {
+        if !hard && cfg.min_search_depth > 1 {
             max_depth = max_depth.max(min_d);
         }
 
@@ -1962,6 +2177,7 @@ impl MinimaxAgent {
                             break 'depth;
                         }
                         if last_finished_depth >= min_d {
+                            self.last_nodes = nodes;
                             return Some(apply_root_overrides(pos, &moves, best, time_limit_s));
                         }
                         break 'depth;
@@ -1977,6 +2193,7 @@ impl MinimaxAgent {
                             break 'depth;
                         }
                         if last_finished_depth >= min_d {
+                            self.last_nodes = nodes;
                             return Some(apply_root_overrides(pos, &moves, best, time_limit_s));
                         }
                         break 'depth;
@@ -2011,6 +2228,7 @@ impl MinimaxAgent {
                                 break 'depth;
                             }
                             if last_finished_depth >= min_d {
+                                self.last_nodes = nodes;
                                 return Some(apply_root_overrides(pos, &moves, best, time_limit_s));
                             }
                             break 'depth;
@@ -2048,6 +2266,8 @@ impl MinimaxAgent {
 
             last_finished_depth = d;
             last_score = score;
+            self.last_depth = d;
+            self.last_nodes = nodes;
 
             if prev_best_uci.as_deref() != Some(best.uci().as_str()) {
                 if prev_best_uci.is_some() {
@@ -2093,8 +2313,15 @@ impl MinimaxAgent {
         let want_sub = cfg.always_second_best
             || (cfg.second_best_prob > 0.0
                 && rand::thread_rng().gen::<f64>() < cfg.second_best_prob);
+        self.last_nodes = nodes;
         if want_sub && moves.len() >= 2 && last_finished_depth > 0 {
-            let rank_d = (4.max(last_finished_depth)).min(7);
+            // Hard-limit path: rank at the depth the level reached, so a depth-1 level does
+            // not spend a depth-4 search on every root move.
+            let rank_d = if hard {
+                last_finished_depth.max(2)
+            } else {
+                (4.max(last_finished_depth)).min(7)
+            };
             if deadline.is_none_or(|dl| dl.saturating_duration_since(Instant::now()).as_secs_f64() > 0.06)
             {
                 let mut p = pos.clone();
@@ -2171,6 +2398,7 @@ impl Agent for MinimaxAgent {
         key_history: Option<&[u64]>,
         search_time: Option<SearchTime>,
     ) -> Option<Move> {
+        let _scope = SearchScope::enter(None, Tunables::from_env());
         self.choose_move_inner(
             pos,
             time_limit_s,
@@ -2179,6 +2407,7 @@ impl Agent for MinimaxAgent {
             key_history,
             search_time,
             false,
+            None,
         )
     }
 
@@ -2188,9 +2417,36 @@ impl Agent for MinimaxAgent {
         cancel: Arc<AtomicBool>,
         search_time: Option<SearchTime>,
     ) {
-        set_search_cancel(Some(cancel));
-        let _ = self.choose_move_inner(pos, None, None, None, None, search_time, true);
-        set_search_cancel(None);
+        let _scope = SearchScope::enter(Some(cancel), Tunables::from_env());
+        let _ = self.choose_move_inner(pos, None, None, None, None, search_time, true, None);
+    }
+
+    fn choose_move_hard_limit(
+        &mut self,
+        pos: &Position,
+        depth_limit: Option<i32>,
+        hard_limit_ms: u64,
+        deadline: Instant,
+        repetition_base: Option<&HashMap<u64, i32>>,
+        key_history: Option<&[u64]>,
+    ) -> SearchOutcome {
+        // Levels that need NNUE never fall back silently to the classical evaluation.
+        if !self.skill.disable_nnue && !sf_nnue_bridge::nnue_available() {
+            return SearchOutcome::NnueMissing;
+        }
+        match self.choose_move_inner(
+            pos,
+            Some(hard_limit_ms as f64 / 1000.0),
+            depth_limit,
+            repetition_base,
+            key_history,
+            None,
+            false,
+            Some(deadline),
+        ) {
+            Some(mv) => SearchOutcome::Move(mv, self.last_depth, self.last_nodes),
+            None => SearchOutcome::NoMove,
+        }
     }
 
     fn last_info_string(&self) -> Option<&str> {
@@ -2265,6 +2521,7 @@ mod search_tests {
         use crate::engine::evaluation::evaluate;
         std::env::set_var("SF_NNUE", "0");
         std::env::set_var("V4_UPCOMING_REP_EN", "0");
+        let _scope = SearchScope::enter(None, Tunables::from_env());
         let fen = "rnbqkbnr/pppp1ppp/8/4p3/2N1P3/5N2/PPPP1PPP/R1BQKB1R b KQkq - 5 6";
         let pos = Position::from_fen(fen).unwrap();
         let mv = pos.find_move_uci("e8e7").unwrap();
@@ -2312,6 +2569,7 @@ mod search_tests {
         let pos = Position::from_fen(fen).unwrap();
         for depth in 1..=5 {
             std::env::set_var("V4_UPCOMING_REP_EN", "0");
+            let _scope = SearchScope::enter(None, Tunables::from_env());
             let tt = TranspositionTable::default();
             let mut nodes = 0u64;
             let mut killers = [[None, None]; MAX_PLY];
@@ -2374,6 +2632,7 @@ mod search_tests {
         std::env::set_var("V4_RAZORING", "0");
         std::env::set_var("V4_FUTILITY", "0");
         std::env::set_var("V4_IID", "0");
+        let _scope = SearchScope::enter(None, Tunables::from_env());
         let fen = "rn1qkb1r/ppp2ppp/3ppnb1/8/2PP1PP1/2N4P/PP2P3/R1BQKBNR w KQkq - 0 7";
         let mut pos = Position::from_fen(fen).unwrap();
         let key0 = pos.key;

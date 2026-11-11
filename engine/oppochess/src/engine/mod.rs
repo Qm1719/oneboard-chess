@@ -10,6 +10,7 @@ pub mod experience_book;
 #[path = "experience_book_off.rs"]
 pub mod experience_book;
 pub mod level_policy;
+pub mod levels;
 pub mod position;
 pub mod rules;
 pub mod see;
