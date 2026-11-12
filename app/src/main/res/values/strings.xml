@@ -107,9 +107,55 @@
 
     <!-- S06 Puzzle -->
     <string name="puzzle_title">Puzzles</string>
+    <string name="puzzle_themes_action">Themes</string>
+    <string name="puzzle_your_rating">Your rating %1$d</string>
+    <string name="puzzle_white_to_move">White to move</string>
+    <string name="puzzle_black_to_move">Black to move</string>
+    <string name="puzzle_your_turn">Your turn</string>
+    <string name="puzzle_wrong">Not the move. Try again.</string>
+    <string name="puzzle_solved">Solved</string>
+    <string name="puzzle_solved_delta">Solved! %1$s</string>
+    <string name="puzzle_puzzle_rating">Puzzle rating %1$d</string>
+    <string name="puzzle_hint">Hint</string>
+    <string name="puzzle_solution">Show solution</string>
+    <string name="puzzle_next">Next</string>
+    <string name="puzzle_source_game">Source game</string>
+    <string name="puzzle_importing">Preparing puzzles…</string>
+    <string name="puzzle_empty_theme">No puzzles for this theme.</string>
+    <string name="puzzle_all_themes">All themes</string>
+    <string name="puzzle_repeat_note">You have solved every puzzle here. This one is a repeat.</string>
+    <string name="error_puzzle_import">Puzzles could not be loaded.</string>
+    <string name="cd_puzzle_theme_chip">Theme: %1$s</string>
+    <string name="cd_mark_correct">Correct move</string>
+    <string name="cd_mark_wrong">Wrong move</string>
 
     <!-- S07 Themes and stats -->
     <string name="themes_title">Themes</string>
+    <string name="stats_rating">Rating</string>
+    <string name="stats_solved">Solved</string>
+    <string name="stats_attempts">Attempts</string>
+    <string name="stats_accuracy">First-try accuracy</string>
+    <string name="stats_accuracy_value">%1$d%%</string>
+    <string name="stats_streak">Streak</string>
+    <string name="stats_best_streak">Best streak</string>
+    <string name="stats_empty">Solve your first puzzle to see your progress.</string>
+    <string name="theme_all">All themes</string>
+    <string name="theme_mateIn1">Mate in 1</string>
+    <string name="theme_mateIn2">Mate in 2</string>
+    <string name="theme_mateIn3">Mate in 3</string>
+    <string name="theme_fork">Fork</string>
+    <string name="theme_pin">Pin</string>
+    <string name="theme_skewer">Skewer</string>
+    <string name="theme_discoveredAttack">Discovered attack</string>
+    <string name="theme_doubleCheck">Double check</string>
+    <string name="theme_sacrifice">Sacrifice</string>
+    <string name="theme_deflection">Deflection</string>
+    <string name="theme_hangingPiece">Hanging piece</string>
+    <string name="theme_trappedPiece">Trapped piece</string>
+    <string name="theme_backRankMate">Back-rank mate</string>
+    <string name="theme_promotion">Promotion</string>
+    <string name="theme_endgame">Endgame</string>
+    <string name="cd_theme_row">%1$s, puzzle count: %2$d</string>
 
     <!-- S08 Music -->
     <string name="music_title">Music</string>

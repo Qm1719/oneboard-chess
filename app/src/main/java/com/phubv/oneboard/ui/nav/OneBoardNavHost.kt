@@ -17,6 +17,8 @@ import com.phubv.oneboard.ui.game.GameRoute
 import com.phubv.oneboard.ui.home.HomeRoute
 import com.phubv.oneboard.ui.music.MusicRoute
 import com.phubv.oneboard.ui.music.NowPlayingRoute
+import com.phubv.oneboard.ui.puzzle.PuzzleRoute
+import com.phubv.oneboard.ui.puzzle.ThemesRoute
 import com.phubv.oneboard.ui.settings.AboutRoute
 import com.phubv.oneboard.ui.settings.SettingsRoute
 
@@ -64,12 +66,11 @@ fun OneBoardNavHost(
                 )
             }
         }
-        // T16 replaces the two placeholders and keeps the mini player wrapper.
         composable(Routes.PUZZLE) {
-            withMiniPlayer { PlaceholderScreen(stringResource(R.string.puzzle_title), back) }
+            withMiniPlayer { PuzzleRoute(onBack = back, onThemes = { navController.navigate(Routes.THEMES) }) }
         }
         composable(Routes.THEMES) {
-            withMiniPlayer { PlaceholderScreen(stringResource(R.string.themes_title), back) }
+            withMiniPlayer { ThemesRoute(onBack = back) }
         }
         composable(Routes.MUSIC) {
             withMiniPlayer { MusicRoute(onBack = back, onOpenCredits = { navController.navigate(Routes.ABOUT) }) }
