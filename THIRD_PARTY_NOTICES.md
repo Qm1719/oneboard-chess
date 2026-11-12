@@ -52,3 +52,26 @@ it. The app shows the credits under "About and credits".
 - Changes: all three files were re-encoded to 128 kbps, 44.1 kHz MP3 (the originals were a
   320 kbps MP3 for the two Shane Ivers tracks and a 48 kHz WAV for Yoiyami's track). The music is
   not edited otherwise. The licence of each track was read on its source page on 2026-11-12.
+
+## Online music: Jamendo and Radio Browser (T20)
+
+- Songs come from the Jamendo API (`https://developer.jamendo.com`), used under Jamendo's API terms of
+  use (`https://devportal.jamendo.com/api_terms_of_use`, read on 2026-11-12): non-commercial use; every
+  song shows its artist, "Music from Jamendo", its Creative Commons licence link and a link to its
+  Jamendo page; songs are streamed and never saved. The licence differs by song (for example
+  CC BY-NC-ND 3.0); the link on Now Playing is the one Jamendo gives for that song.
+- Radio stations come from the Radio Browser community database (`https://www.radio-browser.info`),
+  used without a key and with the User-Agent `OneBoardChess/<version>`. The streams belong to their
+  stations; the app only plays them.
+- The Jamendo `client_id` is not in the repository: it is read from `local.properties` at build time.
+
+## Libraries added in T20
+
+| Library | Version | Licence |
+|-|-|-|
+| Retrofit and `converter-kotlinx-serialization` (Square) | 3.0.0 | Apache-2.0 |
+| OkHttp (Square) | 5.5.1 | Apache-2.0 |
+| kotlinx.serialization (JetBrains) | 1.9.0 | Apache-2.0 |
+| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.3.0 | Apache-2.0 |
+
+Apache-2.0 is compatible with GPL-3.0 (one-way); T25 re-checks every dependency.

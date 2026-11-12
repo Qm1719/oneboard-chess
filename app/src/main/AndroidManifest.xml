@@ -8,6 +8,9 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- Online songs from Jamendo and radio stations (T20, AC-27, AC-39). HTTPS only (usesCleartextTraffic is false). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Background playback with a media notification (AC-23). Playback works if the notification permission is denied. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

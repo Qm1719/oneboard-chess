@@ -50,6 +50,9 @@ class MediaControllerPlaybackController @Inject constructor(
     /** Unreadable tracks skipped in a row; when it reaches the queue size, playback stops (no endless loop). */
     private var consecutiveErrors = 0
 
+    /** A station that does not start, or stalls, for [LIVE_TIMEOUT_MS] is stopped with a message (AC-39). */
+    private val watchdog = LiveStreamWatchdog(scope, LIVE_TIMEOUT_MS) { stationFailed() }
+
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
     override val events: Flow<PlaybackEvent> = _events.asSharedFlow()
 
@@ -76,7 +79,8 @@ class MediaControllerPlaybackController @Inject constructor(
     override fun resume() = withController { it.play() }
     override fun next() = withController { it.seekToNextMediaItem() }
     override fun previous() = withController { it.seekToPreviousMediaItem() }
-    override fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs) }
+    // A live station has no position to seek to (AC-39).
+    override fun seekTo(positionMs: Long) = withController { if (!it.isLive()) it.seekTo(positionMs) }
     override fun setShuffle(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
 
     override fun setRepeat(mode: RepeatMode) = withController {
@@ -125,10 +129,20 @@ class MediaControllerPlaybackController @Inject constructor(
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) consecutiveErrors = 0
             publish()
+            val station = player.currentMediaItem?.takeIf { it.isRadio() }
+            watchdog.update(
+                waiting = station != null && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
+                itemKey = station?.mediaId,
+            )
         }
 
         override fun onPlayerError(error: PlaybackException) {
             val c = controller ?: return
+            if (c.currentMediaItem?.isRadio() == true) {
+                // A station that drops is not skipped: playback stops and the list stays (AC-39).
+                stationFailed()
+                return
+            }
             val title = c.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
             _events.tryEmit(PlaybackEvent.TrackUnreadable(title))
             consecutiveErrors++
@@ -143,10 +157,22 @@ class MediaControllerPlaybackController @Inject constructor(
         }
     }
 
+    private fun stationFailed() {
+        val c = controller ?: return
+        val title = c.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
+        watchdog.cancel()
+        c.stop()
+        _events.tryEmit(PlaybackEvent.StreamUnavailable(title))
+    }
+
+    /** A station is live even when the stream reports no live window (a plain Icecast stream does not). */
+    private fun MediaController.isLive(): Boolean = isCurrentMediaItemLive || currentMediaItem?.isRadio() == true
+
     private fun publish() {
         val c = controller ?: return
         val track = c.currentMediaItem?.toTrack()
-        val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: track?.durationMs ?: 0L
+        val live = c.isLive()
+        val duration = if (live) 0L else c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: track?.durationMs ?: 0L
         _state.value = PlayerState(
             track = track,
             isPlaying = c.playWhenReady && (c.playbackState == Player.STATE_READY || c.playbackState == Player.STATE_BUFFERING),
@@ -160,12 +186,16 @@ class MediaControllerPlaybackController @Inject constructor(
             },
             queueIndex = c.currentMediaItemIndex,
             queueSize = c.mediaItemCount,
-            isLive = c.isCurrentMediaItemLive,
+            isLive = live,
+            isBuffering = c.playbackState == Player.STATE_BUFFERING,
         )
     }
 
     private companion object {
         const val POSITION_TICK_MS = 500L
+
+        /** NFR-N1: a station must start within 10 s and may stall for at most 10 s. */
+        const val LIVE_TIMEOUT_MS = 10_000L
         const val EVENT_BUFFER = 8
     }
 }

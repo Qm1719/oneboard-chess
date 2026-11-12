@@ -18,6 +18,8 @@ data class PlayerState(
     val queueIndex: Int = 0,
     val queueSize: Int = 0,
     val isLive: Boolean = false,
+    /** Waiting for data: a station that has not started yet, or one that stalled (T20). */
+    val isBuffering: Boolean = false,
 ) {
     val hasTrack: Boolean get() = track != null
 }
@@ -26,4 +28,10 @@ data class PlayerState(
 sealed interface PlaybackEvent {
     /** The file could not be played; the player skipped to the next track (UC-03 A1). */
     data class TrackUnreadable(val title: String) : PlaybackEvent
+
+    /**
+     * A radio station did not start within 10 s, stalled for 10 s or dropped; playback was stopped
+     * and the list stays (AC-39, NFR-N1).
+     */
+    data class StreamUnavailable(val title: String) : PlaybackEvent
 }

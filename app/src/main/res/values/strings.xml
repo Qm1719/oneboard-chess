@@ -163,7 +163,6 @@
     <string name="music_tab_device">On this device</string>
     <string name="music_tab_online">Online</string>
     <string name="music_included_empty">No included tracks yet.</string>
-    <string name="music_online_soon">Online music is not available yet.</string>
     <string name="music_device_intro">Play MP3 files stored on this device.</string>
     <string name="music_allow">Allow access</string>
     <string name="music_denied">Without this permission the MP3 files on this device cannot be listed. The included tracks still play.</string>
@@ -199,8 +198,38 @@
     <string name="player_state_off">Off</string>
     <string name="cd_seek_bar">Playback position</string>
     <string name="cd_mini_player">Now playing: %1$s. Open player.</string>
+    <string name="player_live_chip">Live</string>
+    <string name="player_jamendo_credit">%1$s · Music from Jamendo</string>
+    <string name="player_licence_link">Licence</string>
+    <string name="player_view_on_jamendo">View on Jamendo</string>
+    <string name="error_stream_unavailable">This station is not available right now.</string>
 
     <!-- S11 Online tab -->
+    <string name="online_segment_songs">Songs</string>
+    <string name="online_segment_radio">Radio</string>
+    <string name="online_songs_hint">Search songs</string>
+    <string name="online_radio_hint">Search stations by name</string>
+    <string name="online_search">Search</string>
+    <string name="online_loading">Searching…</string>
+    <string name="online_songs_idle">Search for free Creative Commons music.</string>
+    <string name="online_songs_not_set_up">Online songs are not set up in this build.</string>
+    <string name="online_songs_empty">No songs found.</string>
+    <string name="online_songs_footer">Songs are Creative Commons music from Jamendo.</string>
+    <string name="online_radio_idle">Pick a style or search for a station.</string>
+    <string name="online_radio_empty">No stations found.</string>
+    <string name="radio_tag_lofi">Lofi</string>
+    <string name="radio_tag_classical">Classical</string>
+    <string name="radio_tag_jazz">Jazz</string>
+    <string name="radio_tag_ambient">Ambient</string>
+    <string name="radio_tag_piano">Piano</string>
+    <string name="radio_tag_chillout">Chillout</string>
+    <string name="radio_row_detail">%1$s · %2$s · %3$d kbps</string>
+    <string name="radio_row_detail_no_country">%1$s · %2$d kbps</string>
+    <string name="error_offline">You are offline.</string>
+    <string name="error_timeout">The search took too long.</string>
+    <string name="error_rate_limited">Too many searches. Try again in a minute.</string>
+    <string name="error_service">The service is not working right now.</string>
+    <string name="cd_radio_station">%1$s, live radio, %2$s</string>
 
     <!-- S12 Settings -->
     <string name="settings_title">Settings</string>
@@ -232,6 +261,8 @@
     <string name="about_selftest_fail_reason">%1$s</string>
     <string name="about_puzzles_credit">Puzzles: Lichess puzzle database, CC0</string>
     <string name="about_music_credits">Music credits</string>
+    <string name="about_jamendo_credit">Online songs: Jamendo, Creative Commons music; the artist, licence and a link to the track page show with every song</string>
+    <string name="about_radio_credit">Radio stations: Radio Browser community database (radio-browser.info)</string>
     <string name="about_music_changes">The included tracks were re-encoded to 128 kbps MP3 to save space.</string>
     <string name="about_music_track">%1$s · %2$s</string>
     <string name="about_music_licence">Licence: %1$s</string>
