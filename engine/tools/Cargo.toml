@@ -3,6 +3,11 @@ name = "tools"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Developer tools for OneBoard Chess (placeholder until T13)"
+description = "Developer tools for OneBoard Chess"
+
+[[bin]]
+name = "puzzle-check"
+path = "src/bin/puzzle_check.rs"
 
 [dependencies]
+oppochess = { path = "../oppochess" }
