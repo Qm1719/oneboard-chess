@@ -12,8 +12,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.phubv.oneboard.R
 import com.phubv.oneboard.ui.common.PlaceholderScreen
+import com.phubv.oneboard.ui.common.MiniPlayerHost
 import com.phubv.oneboard.ui.game.GameRoute
 import com.phubv.oneboard.ui.home.HomeRoute
+import com.phubv.oneboard.ui.music.MusicRoute
+import com.phubv.oneboard.ui.music.NowPlayingRoute
 
 /**
  * Nav graph for S01–S13. Only Home is real; every other route shows a [PlaceholderScreen] that the
@@ -30,42 +33,51 @@ fun OneBoardNavHost(
     homeFooter: @Composable ColumnScope.() -> Unit = {},
 ) {
     val back: () -> Unit = { navController.popBackStack() }
+    // S10: the mini player sits under S01, S03, S06, S07 and S08 while a track is loaded (AC-24).
+    val withMiniPlayer: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        MiniPlayerHost(onOpenNowPlaying = { navController.navigate(Routes.NOW_PLAYING) }, content = content)
+    }
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) {
-            HomeRoute(
-                onPlay = { navController.navigate(Routes.game(resume = false)) },
-                onPuzzles = { navController.navigate(Routes.PUZZLE) },
-                onMusic = { navController.navigate(Routes.MUSIC) },
-                onSettings = { navController.navigate(Routes.SETTINGS) },
-                onResume = { navController.navigate(Routes.game(resume = true)) },
-                footer = homeFooter,
-            )
+            withMiniPlayer {
+                HomeRoute(
+                    onPlay = { navController.navigate(Routes.game(resume = false)) },
+                    onPuzzles = { navController.navigate(Routes.PUZZLE) },
+                    onMusic = { navController.navigate(Routes.MUSIC) },
+                    onSettings = { navController.navigate(Routes.SETTINGS) },
+                    onResume = { navController.navigate(Routes.game(resume = true)) },
+                    footer = homeFooter,
+                )
+            }
         }
         composable(
             route = Routes.GAME,
             arguments = listOf(navArgument(Routes.RESUME_ARG) { type = NavType.BoolType; defaultValue = false }),
         ) {
             val resume = it.arguments?.getBoolean(Routes.RESUME_ARG) ?: false
-            GameRoute(
-                resume = resume,
-                onBack = back,
-                onHome = { navController.popBackStack(Routes.HOME, inclusive = false) },
-            )
+            withMiniPlayer {
+                GameRoute(
+                    resume = resume,
+                    onBack = back,
+                    onHome = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
         }
+        // T16 replaces the two placeholders and keeps the mini player wrapper.
         composable(Routes.PUZZLE) {
-            PlaceholderScreen(stringResource(R.string.puzzle_title), back)
+            withMiniPlayer { PlaceholderScreen(stringResource(R.string.puzzle_title), back) }
         }
         composable(Routes.THEMES) {
-            PlaceholderScreen(stringResource(R.string.themes_title), back)
+            withMiniPlayer { PlaceholderScreen(stringResource(R.string.themes_title), back) }
         }
         composable(Routes.MUSIC) {
-            PlaceholderScreen(stringResource(R.string.music_title), back)
+            withMiniPlayer { MusicRoute(onBack = back) }
         }
         composable(Routes.ONLINE) {
             PlaceholderScreen(stringResource(R.string.music_tab_online), back)
         }
         composable(Routes.NOW_PLAYING) {
-            PlaceholderScreen(stringResource(R.string.placeholder_now_playing), back)
+            NowPlayingRoute(onBack = back)
         }
         composable(Routes.SETTINGS) {
             PlaceholderScreen(stringResource(R.string.settings_title), back)
