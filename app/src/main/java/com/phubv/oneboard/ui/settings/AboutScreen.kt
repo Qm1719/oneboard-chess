@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.StringRes
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -23,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,10 +53,8 @@ fun AboutRoute(onBack: () -> Unit, viewModel: AboutViewModel = hiltViewModel()) 
     AboutScreen(
         state = state,
         onBack = onBack,
+        sourceUrl = sourceUrl,
         onRunSelfTest = viewModel::runSelfTest,
-        onOpenSource = { context.openUrl(sourceUrl) },
-        onOpenLicence = { context.openUrl("$sourceUrl/blob/main/LICENSE") },
-        onOpenNotices = { context.openUrl("$sourceUrl/blob/main/THIRD_PARTY_NOTICES.md") },
         onOpenUrl = { context.openUrl(it) },
     )
 }
@@ -66,31 +69,74 @@ private fun Context.openUrl(url: String) {
 }
 
 /**
- * S13. Lists the music credits of the included tracks (AC-20). The T20 credit lines (Jamendo, Radio
- * Browser) are added by that task (see "Handover notes" in TASKS.md).
+ * One credit on S13: a row ([row], with [supporting] under it), and the pop-up it opens with the full
+ * text ([title], [body]) and one link at the end ([link] opens [url]).
+ */
+internal data class Credit(
+    @param:StringRes val row: Int,
+    @param:StringRes val title: Int,
+    @param:StringRes val body: Int,
+    @param:StringRes val link: Int,
+    val url: String,
+    @param:StringRes val supporting: Int = R.string.about_tap_for_details,
+)
+
+/** The credits of S13 (AC-38), top group then bottom group; [sourceUrl] is the public repository. */
+internal data class AboutCredits(val top: List<Credit>, val bottom: List<Credit>)
+
+internal fun aboutCredits(sourceUrl: String) = AboutCredits(
+    top = listOf(
+        Credit(R.string.about_licence, R.string.about_licence_title, R.string.about_licence_body, R.string.about_licence_link,
+            GPL_URL, supporting = R.string.about_copyright),
+        Credit(R.string.about_source_code, R.string.about_source_title, R.string.about_source_body, R.string.about_source_link,
+            sourceUrl),
+    ),
+    bottom = listOf(
+        Credit(R.string.about_stockfish_credit, R.string.about_stockfish_title, R.string.about_stockfish_body,
+            R.string.about_stockfish_link, "https://github.com/official-stockfish/Stockfish"),
+        Credit(R.string.about_puzzles_credit, R.string.about_puzzles_title, R.string.about_puzzles_body,
+            R.string.about_puzzles_link, "https://database.lichess.org/#puzzles"),
+        Credit(R.string.about_jamendo_credit, R.string.about_jamendo_title, R.string.about_jamendo_body,
+            R.string.about_jamendo_link, "https://www.jamendo.com"),
+        Credit(R.string.about_radio_credit, R.string.about_radio_title, R.string.about_radio_body,
+            R.string.about_radio_link, "https://www.radio-browser.info"),
+        Credit(R.string.about_other_credits, R.string.about_other_credits, R.string.about_other_body,
+            R.string.about_other_link, CC0_URL),
+    ),
+)
+
+/** The notices pop-up; shown last, after the music credits. */
+internal fun noticesCredit(sourceUrl: String) = Credit(
+    R.string.about_notices, R.string.about_notices, R.string.about_notices_body, R.string.about_notices_link,
+    "$sourceUrl/blob/main/THIRD_PARTY_NOTICES.md",
+)
+
+internal const val GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
+internal const val CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
+
+/**
+ * S13. Every credit row opens a pop-up with its full text and one link at the end, like the music
+ * credits (AC-20, AC-38).
  */
 @Composable
 fun AboutScreen(
     state: AboutUiState,
+    sourceUrl: String,
     onBack: () -> Unit,
     onRunSelfTest: () -> Unit,
-    onOpenSource: () -> Unit,
-    onOpenLicence: () -> Unit,
-    onOpenNotices: () -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
+    val credits = remember(sourceUrl) { aboutCredits(sourceUrl) }
+    val notices = remember(sourceUrl) { noticesCredit(sourceUrl) }
+    var open by remember { mutableStateOf<Credit?>(null) }
+    open?.let { credit -> CreditDialog(credit, onOpenUrl, onDismiss = { open = null }) }
     Scaffold(topBar = { OneBoardTopBar(title = stringResource(R.string.about_title), onBack = onBack) }) { inner ->
         Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState())) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
                 supportingContent = { Text(stringResource(R.string.about_app_version, BuildConfig.VERSION_NAME)) },
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.about_licence)) },
-                supportingContent = { Text(stringResource(R.string.about_stockfish_credit)) },
-            )
-            ListItem(headlineContent = { Text(stringResource(R.string.about_view_licence)) }, modifier = Modifier.clickable(onClick = onOpenLicence))
-            ListItem(headlineContent = { Text(stringResource(R.string.about_source_code)) }, modifier = Modifier.clickable(onClick = onOpenSource))
+            credits.top.forEach { CreditRow(it) { open = it } }
             HorizontalDivider()
 
             ListItem(
@@ -108,13 +154,37 @@ fun AboutScreen(
             SelfTest(state.selfTest, onRunSelfTest)
             HorizontalDivider()
 
-            ListItem(headlineContent = { Text(stringResource(R.string.about_puzzles_credit)) })
-            ListItem(headlineContent = { Text(stringResource(R.string.about_jamendo_credit)) })
-            ListItem(headlineContent = { Text(stringResource(R.string.about_radio_credit)) })
+            credits.bottom.forEach { CreditRow(it) { open = it } }
             MusicCredits(state.musicCredits, onOpenUrl)
-            ListItem(headlineContent = { Text(stringResource(R.string.about_notices)) }, modifier = Modifier.clickable(onClick = onOpenNotices))
+            CreditRow(notices) { open = notices }
         }
     }
+}
+
+@Composable
+private fun CreditRow(credit: Credit, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(credit.row)) },
+        supportingContent = { Text(stringResource(credit.supporting)) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/** The full text of [credit], its link written out at the end, and one button that opens it. */
+@Composable
+private fun CreditDialog(credit: Credit, onOpenUrl: (String) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(credit.title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(credit.body))
+                Text(credit.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onOpenUrl(credit.url) }) { Text(stringResource(credit.link)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_close)) } },
+    )
 }
 
 /** Title, artist, licence and source of every included track, with the attribution text each author asks for. */

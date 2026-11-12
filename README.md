@@ -2,7 +2,13 @@
 
 Android app: play chess against a Rust engine, solve Lichess puzzles, and listen to music while playing. Offline-first.
 
-Licence: GPL-3.0-or-later (see `LICENSE`). The app will contain Stockfish NNUE code, which is GPL-3.0.
+Copyright (C) 2026 qm1719.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version (GPL-3.0-or-later, full text in `LICENSE`). It is distributed
+WITHOUT ANY WARRANTY. The app contains Stockfish code (GPL-3.0-or-later, the Stockfish developers);
+see `THIRD_PARTY_NOTICES.md`.
 
 ## Requirements
 
