@@ -5,7 +5,9 @@
 #include <cstdint>
 #include <cstring>
 #include <mutex>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include "bitboard.h"
 #include "evaluate.h"
@@ -28,6 +30,10 @@ bool           g_ready = false;
 
 Eval::NNUE::Networks*           g_networks = nullptr;
 Eval::NNUE::AccumulatorCaches*  g_caches   = nullptr;
+// One accumulator stack on the heap instead of a thread_local: it is 2.5 MB, and a static
+// thread_local takes that from every thread's stack when linked statically (T26). Every
+// evaluation holds g_mutex, so one stack is enough.
+Eval::NNUE::AccumulatorStack*   g_accum    = nullptr;
 
 void init_stockfish_tables() {
     Bitboards::init();
@@ -95,9 +101,8 @@ int eval_white_cp_from_position(Position& pos) {
         return UCIEngine::to_cp(w, pos);
     }
 
-    thread_local Eval::NNUE::AccumulatorStack accum;
-    accum.reset();
-    Value v = Eval::evaluate(*g_networks, pos, accum, *g_caches, 0);
+    g_accum->reset();
+    Value v = Eval::evaluate(*g_networks, pos, *g_accum, *g_caches, 0);
     Value w = pos.side_to_move() == WHITE ? v : -v;
     return UCIEngine::to_cp(w, pos);
 }
@@ -133,6 +138,16 @@ int sf_nnue_init(const char* evalfile_path) {
         g_networks->big.load(rootDir, fileName);
         g_networks->small.load(rootDir, smallName);
 
+        // A missing or truncated file leaves the network "initialized" with a non-zero hash, so
+        // the hash alone does not prove a load (T26). verify() is the public check; it calls
+        // exit() on failure, so the callback throws first and the catch below reports it.
+        const auto fail_on_error = [](std::string_view msg) {
+            if (msg.rfind("ERROR", 0) == 0)
+                throw std::runtime_error("nnue network not loaded");
+        };
+        g_networks->big.verify(fileName, fail_on_error);
+        g_networks->small.verify(smallName, fail_on_error);
+
         if (g_networks->big.get_content_hash() == 0 || g_networks->small.get_content_hash() == 0) {
             delete g_networks;
             g_networks = nullptr;
@@ -141,6 +156,7 @@ int sf_nnue_init(const char* evalfile_path) {
         }
 
         g_caches = new Eval::NNUE::AccumulatorCaches(*g_networks);
+        g_accum  = new Eval::NNUE::AccumulatorStack();
 
         g_ready = true;
         return 0;
@@ -156,7 +172,7 @@ int sf_nnue_init(const char* evalfile_path) {
 
 int sf_nnue_eval_cp(const std::uint64_t bb12[12], int side_to_move) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (!g_ready || !g_networks || !g_caches)
+    if (!g_ready || !g_networks || !g_caches || !g_accum)
         return 0;
 
     StateInfo st;
@@ -169,7 +185,7 @@ int sf_nnue_eval_cp(const std::uint64_t bb12[12], int side_to_move) {
 
 int sf_nnue_eval_cp_fen(const char* fen_cstr) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (!g_ready || !g_networks || !g_caches || !fen_cstr)
+    if (!g_ready || !g_networks || !g_caches || !g_accum || !fen_cstr)
         return 0;
 
     StateInfo st;
@@ -181,6 +197,10 @@ int sf_nnue_eval_cp_fen(const char* fen_cstr) {
 
 void sf_nnue_close() {
     std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_accum) {
+        delete g_accum;
+        g_accum = nullptr;
+    }
     if (g_caches) {
         delete g_caches;
         g_caches = nullptr;

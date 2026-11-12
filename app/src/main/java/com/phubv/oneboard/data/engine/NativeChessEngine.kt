@@ -21,6 +21,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
@@ -36,11 +39,15 @@ import javax.inject.Singleton
 @Singleton
 class NativeChessEngine @Inject constructor(
     private val engineDispatcher: EngineDispatcher,
+    private val nnueInstaller: NnueInstaller,
 ) : ChessEngine {
 
     private val nextSearchId = AtomicLong(0)
 
-    // T26 (NnueInstaller) drives this flow; until then the bridge is built without NNUE.
+    /** One preparation at a time; a second caller waits and then sees READY or tries again. */
+    private val prepareLock = Mutex()
+
+    // NOT_PREPARED until the first level-7 or level-8 game (never at app start, NFR-P6).
     private val _capabilities = MutableStateFlow(EngineCapabilities(StrongEval.NOT_PREPARED))
     override val capabilities: StateFlow<EngineCapabilities> = _capabilities.asStateFlow()
 
@@ -99,9 +106,45 @@ class NativeChessEngine @Inject constructor(
             }
         }
 
-    /** Placeholder until T26 adds NnueInstaller: the bridge of T05 has no NNUE built in. */
-    override suspend fun prepareStrongEval(): Result<Unit, AppError> {
-        _capabilities.value = EngineCapabilities(StrongEval.UNAVAILABLE)
+    /**
+     * AC-37: copies and checks the network files ([NnueInstaller], IO thread), then loads them
+     * with `nativeInitNnue` on the engine thread, so no search runs meanwhile. READY stays for
+     * the life of the process. A failure leaves UNAVAILABLE with the reason; a later call tries
+     * again. Cancelling the caller puts the state back to NOT_PREPARED.
+     */
+    override suspend fun prepareStrongEval(): Result<Unit, AppError> = prepareLock.withLock {
+        if (_capabilities.value.strongEval == StrongEval.READY) return@withLock Result.Ok(Unit)
+        _capabilities.value = EngineCapabilities(StrongEval.PREPARING)
+        val result = try {
+            val startedAt = System.nanoTime()
+            val path = withContext(Dispatchers.IO) {
+                nnueInstaller.install { p ->
+                    _capabilities.update { it.copy(progress = p) }
+                }
+            }
+            val loaded = when (path) {
+                is Result.Err -> path
+                is Result.Ok -> withContext(engineDispatcher.dispatcher) {
+                    native { NativeBridge.nativeInitNnue(path.value) }
+                }.then(::initResult)
+            }
+            Log.i(TAG, "prepareStrongEval: $loaded in ${(System.nanoTime() - startedAt) / 1_000_000} ms")
+            loaded
+        } catch (e: CancellationException) {
+            _capabilities.value = EngineCapabilities(StrongEval.NOT_PREPARED)
+            throw e
+        }
+        _capabilities.value = when (result) {
+            is Result.Ok -> EngineCapabilities(StrongEval.READY)
+            is Result.Err -> EngineCapabilities(StrongEval.UNAVAILABLE, failure = result.error)
+        }
+        result
+    }
+
+    /** `ok`, or any error: levels 7–8 are then unavailable; levels 1–6 are not affected. */
+    private fun initResult(response: String): Result<Unit, AppError> {
+        if (response.lineSequence().firstOrNull() == "ok") return Result.Ok(Unit)
+        Log.w(TAG, "nativeInitNnue: ${response.replace('\n', ' ')}")
         return Result.Err(AppError.StrongEvalUnavailable)
     }
 

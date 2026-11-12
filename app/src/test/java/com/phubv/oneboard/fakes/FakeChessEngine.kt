@@ -95,12 +95,22 @@ class FakeChessEngine : ChessEngine {
     override suspend fun perft(fen: String, depth: Int): Result<Long, AppError> =
         perfts[fen to depth] ?: UNSCRIPTED
 
+    /** Number of `prepareStrongEval` calls. */
+    var prepareCalls: Int = 0
+
+    /** Delay inside `prepareStrongEval` while PREPARING, in ms (virtual time under `runTest`). */
+    var prepareDelayMs: Long = 0
+
     override suspend fun prepareStrongEval(): Result<Unit, AppError> {
-        _capabilities.value = EngineCapabilities(StrongEval.PREPARING)
+        prepareCalls++
+        if (_capabilities.value.strongEval == StrongEval.READY) return Result.Ok(Unit)
+        _capabilities.value = EngineCapabilities(StrongEval.PREPARING, progress = 0f)
+        if (prepareDelayMs > 0) delay(prepareDelayMs)
         val result = prepareStrongEvalResult
-        _capabilities.value = EngineCapabilities(
-            if (result is Result.Ok) StrongEval.READY else StrongEval.UNAVAILABLE,
-        )
+        _capabilities.value = when (result) {
+            is Result.Ok -> EngineCapabilities(StrongEval.READY)
+            is Result.Err -> EngineCapabilities(StrongEval.UNAVAILABLE, failure = result.error)
+        }
         return result
     }
 

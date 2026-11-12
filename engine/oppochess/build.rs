@@ -197,6 +197,13 @@ fn build_static_nnue(sf: &Path, cpp: &Path) {
         }
     }
 
+    // Android: link the static C++ runtime so the app needs no libc++_shared.so
+    // (architecture.md §4.3). cc defaults to c++_shared on Android.
+    let is_android = env::var("CARGO_CFG_TARGET_OS").map(|e| e == "android").unwrap_or(false);
+    if is_android {
+        build.cpp_link_stdlib("c++_static");
+    }
+
     build.file(cpp.join("nnue_eval.cpp"));
     for src in stockfish_sources(sf) {
         build.file(src);
@@ -208,6 +215,12 @@ fn build_static_nnue(sf: &Path, cpp: &Path) {
 
     // NNUE_EMBEDDING_OFF: no INCBIN, so no placeholder files and no chdir.
     build.compile("nnue_eval");
+
+    // The NDK's libc++_static.a leaves the C++ ABI (exceptions, std::runtime_error, …) to
+    // libc++abi.a; without it the .so has unresolved symbols and fails to load on the device.
+    if is_android {
+        println!("cargo:rustc-link-lib=c++abi");
+    }
 }
 
 fn rerun_if_changed_tree(dir: &Path) {

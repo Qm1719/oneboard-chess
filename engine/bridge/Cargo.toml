@@ -13,3 +13,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 oppochess = { path = "../oppochess" }
 jni = "0.22.4"
+
+[features]
+# Stockfish NNUE evaluation for levels 7-8 (T26). Compiles C++; phone builds turn it on in
+# scripts/build-engine.sh. Without it the bridge is pure Rust and answers nnue_not_built.
+nnue = ["oppochess/nnue"]

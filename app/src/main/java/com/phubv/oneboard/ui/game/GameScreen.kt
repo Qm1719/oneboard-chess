@@ -22,6 +22,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -49,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.AppError
+import com.phubv.oneboard.domain.model.EngineCapabilities
 import com.phubv.oneboard.domain.model.Game
 import com.phubv.oneboard.domain.model.LegalMove
 import com.phubv.oneboard.domain.model.Piece
@@ -56,6 +58,7 @@ import com.phubv.oneboard.domain.model.PieceColor
 import com.phubv.oneboard.domain.model.PieceType
 import com.phubv.oneboard.domain.model.PositionSnapshot
 import com.phubv.oneboard.domain.model.Square
+import com.phubv.oneboard.domain.model.StrongEval
 import com.phubv.oneboard.domain.model.UserColor
 import com.phubv.oneboard.domain.repo.Settings
 import com.phubv.oneboard.domain.usecase.game.capturedPieces
@@ -85,6 +88,7 @@ fun GameRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val capabilities by viewModel.engineCapabilities.collectAsStateWithLifecycle()
     // Survives rotation, so a recreated screen does not reload (and cancel) the running game.
     var resumeRequested by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(resume) {
@@ -101,6 +105,7 @@ fun GameRoute(
         startWithSheet = !resume,
         showLegalMoves = settings.showLegalMoves,
         defaultLevel = settings.defaultLevel,
+        capabilities = capabilities,
     )
 }
 
@@ -113,6 +118,7 @@ fun GameScreen(
     startWithSheet: Boolean,
     showLegalMoves: Boolean = true,
     defaultLevel: Int = Settings.DEFAULT_LEVEL,
+    capabilities: EngineCapabilities = EngineCapabilities(StrongEval.NOT_PREPARED),
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(startWithSheet) }
     var flipped by rememberSaveable { mutableStateOf(false) }
@@ -156,6 +162,7 @@ fun GameScreen(
                     kind = StateKind.Error,
                     modifier = Modifier.align(Alignment.Center),
                     title = stringResource(state.error.messageRes()),
+                    body = state.error.takeIf { it.isStrongEvalError() }?.let { stringResource(strongFailureRes(it)) },
                     actionLabel = if (state.error == AppError.EngineUnavailable) {
                         stringResource(R.string.common_back)
                     } else {
@@ -163,10 +170,14 @@ fun GameScreen(
                     },
                     onAction = if (state.error == AppError.EngineUnavailable) onBack else ({ sheetOpen = true }),
                 )
-                state is GameUiState.PreparingEngine -> StateMessage(
-                    kind = StateKind.Loading,
+                state is GameUiState.PreparingEngine -> PreparingEngine(
+                    progress = state.progress,
                     modifier = Modifier.align(Alignment.Center),
-                    title = stringResource(R.string.game_preparing_engine),
+                )
+                state is GameUiState.StrongEvalFailed -> StrongEvalFailed(
+                    error = state.error,
+                    onEvent = onEvent,
+                    modifier = Modifier.align(Alignment.Center),
                 )
                 else -> LoadingBoard()
             }
@@ -177,6 +188,8 @@ fun GameScreen(
         NewGameSheet(
             replacesGame = state is GameUiState.Playing || state is GameUiState.Promotion,
             defaultLevel = defaultLevel,
+            strongEval = capabilities.strongEval,
+            strongFailure = capabilities.failure,
             onStart = { color, level ->
                 sheetOpen = false
                 flipped = false
@@ -274,6 +287,40 @@ private fun GameUiState.shown(): Shown? = when (this) {
     }
     is GameUiState.Finished -> Shown(game, snapshot, null, emptySet(), false, false, true, null)
     else -> null
+}
+
+/** S03 "Preparing engine" (AC-37): S14 loading, plus a bar while the networks are copied. */
+@Composable
+private fun PreparingEngine(progress: Float?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        StateMessage(kind = StateKind.Loading, title = stringResource(R.string.game_preparing_engine))
+        if (progress != null) {
+            val percent = (progress * 100).toInt()
+            val description = stringResource(R.string.cd_preparing_progress, percent)
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp)
+                    .semantics { contentDescription = description },
+            )
+        }
+    }
+}
+
+/** S03 "strong levels unavailable" for a resumed level-7 or level-8 game (AC-37). */
+@Composable
+private fun StrongEvalFailed(error: AppError, onEvent: (GameUiEvent) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        StateMessage(
+            kind = StateKind.Error,
+            title = stringResource(R.string.error_strong_unavailable),
+            body = stringResource(strongFailureRes(error)),
+            actionLabel = stringResource(R.string.game_continue_level6),
+            onAction = { onEvent(GameUiEvent.ContinueAtLevel6) },
+        )
+        TextButton(onClick = { onEvent(GameUiEvent.RetryStrongEval) }) {
+            Text(stringResource(R.string.newgame_nnue_retry))
+        }
+    }
 }
 
 private fun AppError.messageRes(): Int = when (this) {

@@ -17,3 +17,19 @@ look depends on the font the device provides (Noto Sans Symbols on Android).
 database (`https://database.lichess.org/lichess_db_puzzle.csv.zst`, file of 2026-11-01), released
 by lichess.org under Creative Commons CC0 1.0. Columns and lines are unchanged except that the
 `DailyDate` column is dropped. How the subset is built: `tools/puzzles/README.md`.
+
+## Stockfish NNUE code and networks (T26)
+
+- Code: `engine/stockfish/src` (Stockfish, GPL-3.0; licence text in `engine/stockfish/Copying.txt`)
+  is compiled into `liboneboard_engine.so` with the `nnue` feature. It evaluates positions at
+  levels 7 and 8. This is why the whole app is GPL-3.0-or-later.
+- Networks: `app/src/main/assets/nnue/` holds Stockfish's two default networks, unchanged:
+  `nn-c288c895ea92.nnue` (108,919,594 bytes, stored gzipped as `nn-c288c895ea92.nnue.gz` because
+  GitHub refuses files over 100 MB) and `nn-37f18f62d772.nnue` (3,519,630 bytes). The SHA-256 of
+  each file is in `nnue.json`, and its first 12 hex digits are the file name, as Stockfish names
+  its networks. Source: the Stockfish test server (`https://tests.stockfishchess.org/api/nn/<name>`),
+  archived at `https://github.com/official-stockfish/networks`.
+- Network licence: Debian's packaging of Stockfish 17 records the networks from
+  `official-stockfish/networks` as CC0 (`https://sources.debian.org/src/stockfish/17-1/debian/copyright`).
+  CC0 and GPL-3.0 are both compatible with this GPL-3.0-or-later app, so shipping is allowed either
+  way. T25 confirms this against the networks repository itself.

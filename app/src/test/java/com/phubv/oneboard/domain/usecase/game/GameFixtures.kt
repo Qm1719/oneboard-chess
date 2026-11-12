@@ -63,6 +63,8 @@ internal object GameFixtures {
         val engineMove = RequestEngineMoveUseCase(engine, repo, clock, RequestEngineMoveUseCase.MIN_THINK_MS)
         val undo = UndoMoveUseCase(engine, repo, clock)
         val resign = ResignUseCase(repo, clock)
+        val prepareStrong = PrepareStrongEngineUseCase(engine)
+        val continueAt = ContinueAtLevelUseCase(repo, clock)
 
         init {
             engine.givenSnapshot(rec(), START_SNAP)
