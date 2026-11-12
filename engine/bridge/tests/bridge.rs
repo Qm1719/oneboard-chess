@@ -7,9 +7,9 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
-use oneboard_engine::{
-    best_move_str, guarded, init_nnue_str, perft, snapshot_str, stop, version_str,
-};
+use oneboard_engine::{best_move_str, guarded, perft, snapshot_str, stop};
+#[cfg(not(feature = "nnue"))]
+use oneboard_engine::{init_nnue_str, version_str};
 
 const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const KIWIPETE: &str = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
@@ -134,6 +134,7 @@ fn error_bad_level() {
 }
 
 #[test]
+#[cfg(not(feature = "nnue"))]
 fn error_nnue_missing_and_not_built() {
     // AC-29: levels 7-8 never fall back to the classical evaluation
     let _l = lock();

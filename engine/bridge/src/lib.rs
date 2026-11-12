@@ -6,8 +6,9 @@
 //! converts strings. Every entry point runs inside `catch_unwind` (`guarded`), so a Rust panic
 //! becomes `err code=panic` instead of crossing JNI.
 //!
-//! This build has no Cargo features (pure Rust, no C++): `init_nnue_str` reports
-//! `nnue_not_built`, and levels 7–8 answer `nnue_missing`. NNUE comes in T26.
+//! With the `nnue` feature (T26, the phone build) `init_nnue_str` loads Stockfish's networks;
+//! without it the bridge is pure Rust and `init_nnue_str` reports `nnue_not_built`. Either way,
+//! levels 7–8 answer `nnue_missing` until a network is loaded.
 
 use std::any::Any;
 use std::collections::HashMap;
@@ -25,8 +26,8 @@ use oppochess::{Move, Position};
 
 mod jni_glue;
 
-/// True once T26 builds the bridge with the `nnue` feature.
-const NNUE_BUILT: bool = false;
+/// True when the bridge is built with the `nnue` feature.
+const NNUE_BUILT: bool = cfg!(feature = "nnue");
 
 /// Piece characters indexed by the engine's piece code (WP = 0 … BK = 11).
 const PIECE_CHARS: &[u8; 12] = b"PNBRQKpnbrqk";
@@ -281,7 +282,17 @@ pub fn perft(fen: &str, depth: i32) -> i64 {
     .unwrap_or(-1)
 }
 
-/// Loads the NNUE network. This build has no `nnue` feature (T26 adds it).
-pub fn init_nnue_str(_big_net_path: &str) -> String {
-    err_msg("nnue_not_built", "bridge built without the nnue feature")
+/// Loads the NNUE networks: `big_net_path` is the big network; the small one must sit in the
+/// same directory (`api.md` §2). `ok`, or `err code=nnue_load` (missing, damaged or unreadable
+/// file) or `code=nnue_not_built`. Loading twice is a no-op that answers `ok`.
+pub fn init_nnue_str(big_net_path: &str) -> String {
+    guarded(|| {
+        if !NNUE_BUILT {
+            return err_msg("nnue_not_built", "bridge built without the nnue feature");
+        }
+        match sf_nnue_bridge::load_network(big_net_path) {
+            Ok(()) => "ok".to_string(),
+            Err(e) => err_msg("nnue_load", &e),
+        }
+    })
 }

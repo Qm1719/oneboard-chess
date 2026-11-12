@@ -14,8 +14,17 @@ import com.phubv.oneboard.domain.usecase.game.ColorChoice
 sealed interface GameUiState {
     data object Loading : GameUiState
 
-    /** NNUE set-up for levels 7–8 (AC-37). Not entered before T26. */
-    data object PreparingEngine : GameUiState
+    /**
+     * NNUE set-up before a level-7 or level-8 game starts or resumes (AC-37).
+     * @property progress share of the network copy done (0–1); null when nothing is copied.
+     */
+    data class PreparingEngine(val progress: Float? = null) : GameUiState
+
+    /**
+     * A resumed level-7 or level-8 game whose networks could not be prepared (S03): offers
+     * "Continue at level 6" and "Try again". [error] is NotEnoughStorage or StrongEvalUnavailable.
+     */
+    data class StrongEvalFailed(val error: AppError) : GameUiState
 
     /**
      * @property selection the user's selected square, or null.
@@ -62,4 +71,10 @@ sealed interface GameUiEvent {
 
     /** Sent after the user confirmed the Resign dialog. */
     data object Resign : GameUiEvent
+
+    /** From [GameUiState.StrongEvalFailed]: the same game goes on at level 6. */
+    data object ContinueAtLevel6 : GameUiEvent
+
+    /** From [GameUiState.StrongEvalFailed]: prepare the networks again. */
+    data object RetryStrongEval : GameUiEvent
 }

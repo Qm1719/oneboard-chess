@@ -6,6 +6,8 @@ import com.phubv.oneboard.domain.model.EndReason
 import com.phubv.oneboard.domain.model.GameResult
 import com.phubv.oneboard.domain.model.GameStatus
 import com.phubv.oneboard.domain.model.PieceType
+import com.phubv.oneboard.domain.model.Result
+import com.phubv.oneboard.domain.model.StrongEval
 import com.phubv.oneboard.domain.model.Square
 import com.phubv.oneboard.domain.model.UciMove
 import com.phubv.oneboard.domain.usecase.game.ColorChoice
@@ -44,7 +46,7 @@ class GameViewModelTest {
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(dispatcher.scheduler) { block() }
 
-    private fun World.viewModel() = GameViewModel(start, load, play, engineMove, undo, resign)
+    private fun World.viewModel() = GameViewModel(start, load, play, engineMove, undo, resign, prepareStrong, continueAt)
 
     private fun sq(name: String) = Square.fromName(name)!!
 
@@ -293,5 +295,92 @@ class GameViewModelTest {
         assertTrue(vm.playing().thinking)
         advanceUntilIdle()
         assertEquals(rec("e2e4"), vm.playing().game.record)
+    }
+
+    // AC-37: a level-7 game shows "Preparing engine" with progress, then starts once ready.
+    @Test
+    fun start_level7_preparesEngineFirst() = test {
+        val w = World()
+        w.engine.prepareDelayMs = 2_000
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 7))
+        runCurrent()
+        assertEquals(GameUiState.PreparingEngine(0f), vm.uiState.value)
+        assertTrue(w.repo.games.isEmpty())
+
+        advanceUntilIdle()
+        assertEquals(7, vm.playing().game.level)
+        assertEquals(StrongEval.READY, vm.engineCapabilities.value.strongEval)
+        assertEquals(1, w.engine.prepareCalls)
+    }
+
+    // AC-37, NFR-P6: levels 1-6 never prepare the networks.
+    @Test
+    fun start_level6_neverPrepares() = test {
+        val w = World()
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 6))
+        advanceUntilIdle()
+        assertEquals(6, vm.playing().game.level)
+        assertEquals(0, w.engine.prepareCalls)
+        assertEquals(StrongEval.NOT_PREPARED, vm.engineCapabilities.value.strongEval)
+    }
+
+    // AC-37: a failed set-up shows the reason and keeps the current game; levels 1-6 still start.
+    @Test
+    fun start_level8_notEnoughStorage_keepsCurrentGame() = test {
+        val w = World()
+        w.start(ColorChoice.WHITE, 3)
+        w.engine.prepareStrongEvalResult = Result.Err(AppError.NotEnoughStorage)
+        val vm = w.viewModel()
+
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 8))
+        advanceUntilIdle()
+        assertEquals(GameUiState.Error(AppError.NotEnoughStorage), vm.uiState.value)
+        assertEquals(StrongEval.UNAVAILABLE, vm.engineCapabilities.value.strongEval)
+        assertEquals(AppError.NotEnoughStorage, vm.engineCapabilities.value.failure)
+        assertEquals(1, w.repo.games.size)
+        assertNull(w.repo.games.single().result)
+
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 5))
+        advanceUntilIdle()
+        assertEquals(5, vm.playing().game.level)
+    }
+
+    // AC-37: a resumed level-7 game whose networks fail offers "Continue at level 6".
+    @Test
+    fun resume_level7_unavailable_continueAtLevel6() = test {
+        val w = World()
+        w.start(ColorChoice.WHITE, 7)
+        w.engine.prepareStrongEvalResult = Result.Err(AppError.StrongEvalUnavailable)
+        val vm = w.viewModel()
+
+        vm.onEvent(GameUiEvent.Resume)
+        advanceUntilIdle()
+        assertEquals(GameUiState.StrongEvalFailed(AppError.StrongEvalUnavailable), vm.uiState.value)
+
+        vm.onEvent(GameUiEvent.ContinueAtLevel6)
+        advanceUntilIdle()
+        assertEquals(6, vm.playing().game.level)
+        assertEquals(6, w.repo.games.single().level)
+        assertEquals(rec(), vm.playing().game.record)
+    }
+
+    // AC-37: "Try again" prepares again and opens the game when it works.
+    @Test
+    fun resume_level8_unavailable_tryAgainSucceeds() = test {
+        val w = World()
+        w.start(ColorChoice.WHITE, 8)
+        w.engine.prepareStrongEvalResult = Result.Err(AppError.StrongEvalUnavailable)
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Resume)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is GameUiState.StrongEvalFailed)
+
+        w.engine.prepareStrongEvalResult = Result.Ok(Unit)
+        vm.onEvent(GameUiEvent.RetryStrongEval)
+        advanceUntilIdle()
+        assertEquals(8, vm.playing().game.level)
+        assertEquals(2, w.engine.prepareCalls)
     }
 }

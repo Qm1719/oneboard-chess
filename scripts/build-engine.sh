@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Rebuilds liboneboard_engine.so for arm64-v8a and x86_64 into app/src/main/jniLibs and
 # records the toolchain and checksums in engine/BUILD_INFO.txt (architecture.md §4.3, AC-35).
+# Built with the `nnue` feature (T26): Stockfish's C++ network code is compiled with the NDK's
+# clang (NEON on arm64, SSE2 and POPCNT on x86_64, see engine/oppochess/build.rs) and the
+# static C++ runtime, so no libc++_shared.so is shipped. The first build takes a few minutes.
 #
 # Needs: Rust stable with targets aarch64-linux-android and x86_64-linux-android,
 # cargo-ndk (`cargo install cargo-ndk`), Android NDK r28 or newer.
@@ -38,12 +41,13 @@ if (( ${ndk_rev%%.*} < 28 )); then
 fi
 
 cd "$ROOT/engine"
-cargo ndk -t arm64-v8a -t x86_64 -o "$OUT" build --release -p oneboard_engine
+FEATURES="nnue"
+cargo ndk -t arm64-v8a -t x86_64 -o "$OUT" build --release -p oneboard_engine --features "$FEATURES"
 
 readelf="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf | head -n1)"
 {
   echo "# Written by scripts/build-engine.sh. T25 checks the checksums against the committed files."
-  echo "crate=oneboard_engine features=none"
+  echo "crate=oneboard_engine features=$FEATURES"
   echo "rustc=$(rustc --version)"
   echo "cargo-ndk=$(cargo ndk --version 2>/dev/null | head -n1)"
   echo "ndk=$ndk_rev"
@@ -51,7 +55,17 @@ readelf="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf | 
     so="$OUT/$abi/$LIB"
     # Smallest LOAD segment alignment; 0x4000 (16 KB) or more is required.
     align="$("$readelf" -lW "$so" | awk '$1=="LOAD"{print $NF}' | sort | head -n1)"
-    echo "$abi sha256=$(sha256sum "$so" | cut -d' ' -f1) bytes=$(stat -c %s "$so") load_align=$align"
+    bytes="$(stat -c %s "$so")"
+    echo "$abi sha256=$(sha256sum "$so" | cut -d' ' -f1) bytes=$bytes load_align=$align"
+    # NFR-Z1: each library at most 4 MB; no dependency on the shared C++ runtime.
+    if (( bytes > 4 * 1024 * 1024 )); then
+      echo "error: $abi/$LIB is $bytes bytes, over 4 MB" >&2
+      exit 1
+    fi
+    if "$readelf" -dW "$so" | grep -q 'libc++_shared'; then
+      echo "error: $abi/$LIB needs libc++_shared.so; the C++ runtime must be static" >&2
+      exit 1
+    fi
   done
 } > "$INFO"
 cat "$INFO"

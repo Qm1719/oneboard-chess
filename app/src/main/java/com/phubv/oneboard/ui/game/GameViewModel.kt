@@ -3,21 +3,28 @@ package com.phubv.oneboard.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phubv.oneboard.domain.model.AppError
+import com.phubv.oneboard.domain.model.EngineCapabilities
+import com.phubv.oneboard.domain.model.EngineLevel
 import com.phubv.oneboard.domain.model.PieceColor
 import com.phubv.oneboard.domain.model.Result
 import com.phubv.oneboard.domain.model.Square
+import com.phubv.oneboard.domain.model.StrongEval
 import com.phubv.oneboard.domain.model.UciMove
 import com.phubv.oneboard.domain.model.UserColor
+import com.phubv.oneboard.domain.model.errorOrNull
+import com.phubv.oneboard.domain.usecase.game.ContinueAtLevelUseCase
 import com.phubv.oneboard.domain.usecase.game.EngineReply
 import com.phubv.oneboard.domain.usecase.game.GameState
 import com.phubv.oneboard.domain.usecase.game.LoadGameStateUseCase
 import com.phubv.oneboard.domain.usecase.game.PlayUserMoveUseCase
+import com.phubv.oneboard.domain.usecase.game.PrepareStrongEngineUseCase
 import com.phubv.oneboard.domain.usecase.game.RequestEngineMoveUseCase
 import com.phubv.oneboard.domain.usecase.game.ResignUseCase
 import com.phubv.oneboard.domain.usecase.game.StartGameUseCase
 import com.phubv.oneboard.domain.usecase.game.UndoMoveUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +37,9 @@ import javax.inject.Inject
  *
  * The engine search runs in [viewModelScope]; New game, Undo, Resign and leaving the screen
  * (scope cancelled when the ViewModel is cleared) stop it, and its result is never applied (AC-07).
+ *
+ * Levels 7–8 (AC-37): the NNUE networks are prepared before a game at those levels starts (the
+ * current game is kept if that fails) or resumes (then "Continue at level 6" or "Try again").
  */
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -39,10 +49,18 @@ class GameViewModel @Inject constructor(
     private val requestEngineMove: RequestEngineMoveUseCase,
     private val undoMove: UndoMoveUseCase,
     private val resign: ResignUseCase,
+    private val prepareStrongEngine: PrepareStrongEngineUseCase,
+    private val continueAtLevel: ContinueAtLevelUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GameUiState>(GameUiState.Loading)
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    /** For the level picker on S02: levels 7–8 are disabled while UNAVAILABLE (AC-37). */
+    val engineCapabilities: StateFlow<EngineCapabilities> get() = prepareStrongEngine.capabilities
+
+    /** The resumed game held back by [GameUiState.StrongEvalFailed]. */
+    private var heldBack: GameState? = null
 
     /** The game as last confirmed by the engine. */
     private var current: GameState? = null
@@ -53,8 +71,25 @@ class GameViewModel @Inject constructor(
 
     fun onEvent(event: GameUiEvent) {
         when (event) {
-            is GameUiEvent.Start -> load { startGame(event.color, event.level) }
-            GameUiEvent.Resume -> load { loadGameState() }
+            is GameUiEvent.Start -> load {
+                // Prepared first, so a failure leaves the current game untouched.
+                prepare(event.level)?.let { Result.Err(it) } ?: startGame(event.color, event.level)
+            }
+            GameUiEvent.Resume -> load { resumeWithEngine() }
+            GameUiEvent.ContinueAtLevel6 -> {
+                val state = heldBack ?: return
+                if (actionJob?.isActive == true) return
+                actionJob = viewModelScope.launch {
+                    val result = continueAtLevel(state, CONTINUE_LEVEL)
+                    if (result is Result.Ok) heldBack = null
+                    showOrError(result)
+                }
+            }
+            GameUiEvent.RetryStrongEval -> {
+                val state = heldBack ?: return
+                if (actionJob?.isActive == true) return
+                actionJob = viewModelScope.launch { showPrepared(state) }
+            }
             is GameUiEvent.SquareTapped -> onSquareTapped(event.square)
             is GameUiEvent.PromotionChosen -> {
                 val promo = _uiState.value as? GameUiState.Promotion ?: return
@@ -80,12 +115,60 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    private fun load(block: suspend () -> Result<GameState, AppError>) {
+    /** [block] returns null when it already set the state. */
+    private fun load(block: suspend () -> Result<GameState, AppError>?) {
         stopEngine()
         actionJob?.cancel()
         current = null
+        heldBack = null
         _uiState.value = GameUiState.Loading
-        actionJob = viewModelScope.launch { showOrError(block()) }
+        actionJob = viewModelScope.launch { block()?.let(::showOrError) }
+    }
+
+    private suspend fun resumeWithEngine(): Result<GameState, AppError>? {
+        val loaded = loadGameState()
+        val state = (loaded as? Result.Ok)?.value ?: return loaded
+        if (state.isFinished) return loaded
+        showPrepared(state)
+        return null
+    }
+
+    /** Shows [state] once its level's evaluation is ready, or holds it back with the reason. */
+    private suspend fun showPrepared(state: GameState) {
+        val error = prepare(state.game.level)
+        if (error == null) {
+            heldBack = null
+            show(state)
+        } else {
+            heldBack = state
+            _uiState.value = GameUiState.StrongEvalFailed(error)
+        }
+    }
+
+    /**
+     * Levels 7–8: copies and loads the networks, showing "Preparing engine" with the copy progress.
+     * Null when ready (or not needed), else the error. Levels 1–6 return null at once.
+     */
+    private suspend fun prepare(level: Int): AppError? {
+        if (!EngineLevel(level).needsStrongEval) return null
+        val showProgress = engineCapabilities.value.strongEval != StrongEval.READY
+        return coroutineScope {
+            val progress = if (showProgress) {
+                _uiState.value = GameUiState.PreparingEngine(engineCapabilities.value.progress)
+                launch {
+                    engineCapabilities.collect { caps ->
+                        if (_uiState.value is GameUiState.PreparingEngine) {
+                            _uiState.value = GameUiState.PreparingEngine(caps.progress)
+                        }
+                    }
+                }
+            } else {
+                null
+            }
+            val error = prepareStrongEngine(level).errorOrNull()
+            progress?.cancel()
+            error
+        }
     }
 
     private fun onSquareTapped(square: Square) {
@@ -163,5 +246,10 @@ class GameViewModel @Inject constructor(
         requestEngineMove.invalidate()
         engineJob?.cancel()
         engineJob = null
+    }
+
+    private companion object {
+        /** Strongest level that needs no NNUE (S03 "Continue at level 6"). */
+        const val CONTINUE_LEVEL = 6
     }
 }

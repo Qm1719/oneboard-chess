@@ -38,12 +38,18 @@
     <string name="newgame_replace_warning">Your current game will be ended.</string>
     <string name="newgame_start">Start</string>
     <string name="newgame_nnue_tag">NNUE</string>
+    <string name="newgame_nnue_setup_note">Needs a one-time set-up of about 110 MB on this device.</string>
+    <string name="newgame_nnue_no_storage">Not enough free storage for the strongest levels.</string>
+    <string name="newgame_nnue_unavailable">The strongest levels are not available on this device.</string>
+    <string name="newgame_nnue_retry">Try again</string>
 
     <!-- S03 Game -->
     <string name="game_level_title">Level %1$d · %2$s</string>
     <string name="game_player_engine">OneBoard engine</string>
     <string name="game_player_you">You</string>
     <string name="game_preparing_engine">Preparing the engine…</string>
+    <string name="cd_preparing_progress">Copied: %1$d%%</string>
+    <string name="game_continue_level6">Continue at level 6</string>
     <string name="game_thinking">Thinking…</string>
     <string name="game_undo">Undo</string>
     <string name="game_resign">Resign</string>
