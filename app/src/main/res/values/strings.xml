@@ -2,29 +2,75 @@
 <resources>
     <string name="app_name">OneBoard Chess</string>
 
+    <!-- Shared -->
+    <string name="common_back">Back</string>
+    <!-- Placeholder screens (T08); each is removed when the task that builds the screen replaces it -->
+    <string name="placeholder_body">This screen is built in a later task.</string>
+    <string name="placeholder_game">Game</string>
+    <string name="placeholder_now_playing">Now playing</string>
+
     <!-- S01 Home -->
+    <string name="home_title">OneBoard Chess</string>
+    <string name="home_resume_title">Continue your game</string>
+    <string name="home_resume_detail">Level %1$d · move %2$d</string>
+    <string name="home_play">Play</string>
+    <string name="home_puzzles">Puzzles</string>
+    <string name="home_puzzles_rating">Rating %1$d</string>
+    <string name="home_music">Music</string>
+    <string name="cd_settings">Settings</string>
 
     <!-- S02 New game sheet -->
+    <string name="newgame_title">New game</string>
 
     <!-- S03 Game -->
+    <string name="cd_square">%1$s, %2$s</string>
+    <string name="cd_square_empty">%1$s, empty</string>
+    <string name="cd_piece_white_king">white king</string>
+    <string name="cd_piece_white_queen">white queen</string>
+    <string name="cd_piece_white_rook">white rook</string>
+    <string name="cd_piece_white_bishop">white bishop</string>
+    <string name="cd_piece_white_knight">white knight</string>
+    <string name="cd_piece_white_pawn">white pawn</string>
+    <string name="cd_piece_black_king">black king</string>
+    <string name="cd_piece_black_queen">black queen</string>
+    <string name="cd_piece_black_rook">black rook</string>
+    <string name="cd_piece_black_bishop">black bishop</string>
+    <string name="cd_piece_black_knight">black knight</string>
+    <string name="cd_piece_black_pawn">black pawn</string>
+    <string name="cd_state_selected">selected</string>
+    <string name="cd_state_target">legal move</string>
+    <string name="cd_state_last_move">last move</string>
+    <string name="cd_state_check">in check</string>
+    <string name="cd_state_hint">hint</string>
 
     <!-- S04 Promotion picker -->
+    <string name="promotion_title">Promote to</string>
+    <string name="piece_queen">Queen</string>
+    <string name="piece_rook">Rook</string>
+    <string name="piece_bishop">Bishop</string>
+    <string name="piece_knight">Knight</string>
 
     <!-- S05 Result dialog -->
 
     <!-- S06 Puzzle -->
+    <string name="puzzle_title">Puzzles</string>
 
     <!-- S07 Themes and stats -->
+    <string name="themes_title">Themes</string>
 
     <!-- S08 Music -->
+    <string name="music_title">Music</string>
+    <string name="music_tab_online">Online</string>
 
     <!-- S09 Now Playing and S10 Mini player -->
 
     <!-- S11 Online tab -->
 
     <!-- S12 Settings -->
+    <string name="settings_title">Settings</string>
 
     <!-- S13 About and credits -->
+    <string name="about_title">About and credits</string>
 
     <!-- S14 State component -->
 
