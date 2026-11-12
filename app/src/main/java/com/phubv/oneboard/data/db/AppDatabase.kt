@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.phubv.oneboard.data.game.GameDao
 import com.phubv.oneboard.data.game.GameEntity
+import com.phubv.oneboard.data.library.TrackDao
+import com.phubv.oneboard.data.library.TrackEntity
 import com.phubv.oneboard.data.puzzle.PuzzleAttemptEntity
 import com.phubv.oneboard.data.puzzle.PuzzleDao
 import com.phubv.oneboard.data.puzzle.PuzzleEntity
@@ -19,15 +21,18 @@ import com.phubv.oneboard.data.puzzle.PuzzleThemeEntity
         PuzzleThemeEntity::class,
         PuzzleAttemptEntity::class,
         PuzzleProfileEntity::class,
+        TrackEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    // 1 -> 2 (T14) only adds the four puzzle tables, so Room can generate the migration; games are kept.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // 1 -> 2 (T14) adds the four puzzle tables, 2 -> 3 (T17) adds `track`. Both only add tables, so
+    // Room generates the migrations and nothing stored is touched.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameDao(): GameDao
     abstract fun puzzleDao(): PuzzleDao
+    abstract fun trackDao(): TrackDao
 
     companion object {
         const val NAME = "oneboard.db"

@@ -5,10 +5,10 @@
     <!-- Shared -->
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_retry">Retry</string>
     <string name="common_more">More options</string>
     <!-- Placeholder screens (T08); each is removed when the task that builds the screen replaces it -->
     <string name="placeholder_body">This screen is built in a later task.</string>
-    <string name="placeholder_now_playing">Now playing</string>
 
     <!-- S01 Home -->
     <string name="home_title">OneBoard Chess</string>
@@ -106,9 +106,45 @@
 
     <!-- S08 Music -->
     <string name="music_title">Music</string>
+    <string name="music_tab_included">Included</string>
+    <string name="music_tab_device">On this device</string>
     <string name="music_tab_online">Online</string>
+    <string name="music_included_empty">No included tracks yet.</string>
+    <string name="music_online_soon">Online music is not available yet.</string>
+    <string name="music_device_intro">Play MP3 files stored on this device.</string>
+    <string name="music_allow">Allow access</string>
+    <string name="music_denied">Without this permission the MP3 files on this device cannot be listed. The included tracks still play.</string>
+    <string name="music_grant">Grant</string>
+    <string name="music_denied_permanent">Music access is blocked. Open settings and turn on \"Music and audio\" for this app.</string>
+    <string name="music_open_settings">Open settings</string>
+    <string name="music_loading">Scanning your music…</string>
+    <string name="music_updating">Updating list…</string>
+    <string name="music_empty">No MP3 files found.</string>
+    <string name="error_scan">Could not read your music.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="track_unreadable">Can\'t play \"%1$s\". Skipped to the next track.</string>
+    <string name="cd_library_track">%1$s by %2$s, %3$s</string>
 
     <!-- S09 Now Playing and S10 Mini player -->
+    <string name="now_playing_title">Now playing</string>
+    <string name="now_playing_empty">Nothing is playing yet.</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_next">Next track</string>
+    <string name="player_previous">Previous track</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="player_repeat">Repeat</string>
+    <string name="player_repeat_off">Repeat off</string>
+    <string name="player_repeat_all">Repeat all</string>
+    <string name="player_repeat_one">Repeat one</string>
+    <string name="player_state_on">On</string>
+    <string name="player_state_off">Off</string>
+    <string name="cd_seek_bar">Playback position</string>
+    <string name="cd_mini_player">Now playing: %1$s. Open player.</string>
 
     <!-- S11 Online tab -->
 
