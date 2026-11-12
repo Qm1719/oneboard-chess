@@ -12,6 +12,7 @@ import com.phubv.oneboard.domain.model.StrongEval
 import com.phubv.oneboard.domain.model.UciMove
 import com.phubv.oneboard.domain.model.UserColor
 import com.phubv.oneboard.domain.model.errorOrNull
+import com.phubv.oneboard.domain.usecase.PlayMoveSoundUseCase
 import com.phubv.oneboard.domain.usecase.game.ContinueAtLevelUseCase
 import com.phubv.oneboard.domain.usecase.game.EngineReply
 import com.phubv.oneboard.domain.usecase.game.GameState
@@ -51,6 +52,7 @@ class GameViewModel @Inject constructor(
     private val resign: ResignUseCase,
     private val prepareStrongEngine: PrepareStrongEngineUseCase,
     private val continueAtLevel: ContinueAtLevelUseCase,
+    private val playMoveSound: PlayMoveSoundUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GameUiState>(GameUiState.Loading)
@@ -213,7 +215,14 @@ class GameViewModel @Inject constructor(
     }
 
     private fun show(state: GameState) {
+        val before = current
         current = state
+        // AC-25: one sound per half-move played (user or engine); not on load, undo or resign.
+        if (before != null && before.game.id == state.game.id &&
+            state.game.record.moves.size == before.game.record.moves.size + 1
+        ) {
+            viewModelScope.launch { playMoveSound(before.snapshot, state.snapshot) }
+        }
         val result = state.game.result
         val reason = state.game.endReason
         _uiState.value = if (result != null && reason != null) {

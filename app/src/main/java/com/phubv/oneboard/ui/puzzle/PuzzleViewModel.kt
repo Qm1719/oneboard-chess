@@ -12,6 +12,7 @@ import com.phubv.oneboard.domain.puzzle.PuzzleSession
 import com.phubv.oneboard.domain.puzzle.PuzzleSessionFactory
 import com.phubv.oneboard.domain.puzzle.PuzzleSessionState
 import com.phubv.oneboard.domain.puzzle.PuzzleStep
+import com.phubv.oneboard.domain.usecase.PlayMoveSoundUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.ImportPuzzlesUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.NextPuzzle
 import com.phubv.oneboard.domain.usecase.puzzle.NextPuzzleUseCase
@@ -43,6 +44,7 @@ class PuzzleViewModel @Inject constructor(
     private val sessions: PuzzleSessionFactory,
     private val setTheme: SetPuzzleThemeUseCase,
     observeProfile: ObservePuzzleProfileUseCase,
+    private val playMoveSound: PlayMoveSoundUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<PuzzleUiState>(PuzzleUiState.Importing)
@@ -211,7 +213,7 @@ class PuzzleViewModel @Inject constructor(
         launchAction {
             when (val result = shielded { current.submit(move) }) {
                 is Result.Err -> _uiState.value = PuzzleUiState.Error(result.error)
-                is Result.Ok -> when (val step = result.value) {
+                is Result.Ok -> when (val step = result.value.also(::soundFor)) {
                     is PuzzleStep.Continue -> {
                         // The user's move with a tick, then the reply after REPLY_DELAY_MS (AC-13).
                         _uiState.value = PuzzleUiState.Solving(
@@ -236,6 +238,16 @@ class PuzzleViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** AC-25: a sound for the user's answer; none when the solution was shown instead. */
+    private fun soundFor(step: PuzzleStep) {
+        val correct = when (step) {
+            is PuzzleStep.Continue, is PuzzleStep.Finished -> true
+            is PuzzleStep.Wrong -> false
+            is PuzzleStep.SolutionShown -> return
+        }
+        viewModelScope.launch { playMoveSound.puzzleAnswer(correct) }
     }
 
     private fun hint() {

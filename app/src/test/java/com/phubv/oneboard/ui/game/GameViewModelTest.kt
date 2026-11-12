@@ -10,11 +10,16 @@ import com.phubv.oneboard.domain.model.Result
 import com.phubv.oneboard.domain.model.StrongEval
 import com.phubv.oneboard.domain.model.Square
 import com.phubv.oneboard.domain.model.UciMove
+import com.phubv.oneboard.domain.repo.Settings
+import com.phubv.oneboard.domain.repo.Sfx
+import com.phubv.oneboard.domain.usecase.PlayMoveSoundUseCase
 import com.phubv.oneboard.domain.usecase.game.ColorChoice
 import com.phubv.oneboard.domain.usecase.game.GameFixtures
 import com.phubv.oneboard.domain.usecase.game.GameFixtures.World
 import com.phubv.oneboard.domain.usecase.game.GameFixtures.rec
 import com.phubv.oneboard.domain.usecase.game.GameFixtures.snap
+import com.phubv.oneboard.fakes.FakeSettingsRepository
+import com.phubv.oneboard.fakes.FakeSoundEffects
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,7 +51,11 @@ class GameViewModelTest {
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(dispatcher.scheduler) { block() }
 
-    private fun World.viewModel() = GameViewModel(start, load, play, engineMove, undo, resign, prepareStrong, continueAt)
+    private val sounds = FakeSoundEffects()
+    private val settings = FakeSettingsRepository()
+
+    private fun World.viewModel() =
+        GameViewModel(start, load, play, engineMove, undo, resign, prepareStrong, continueAt, PlayMoveSoundUseCase(sounds, settings))
 
     private fun sq(name: String) = Square.fromName(name)!!
 
@@ -230,6 +239,53 @@ class GameViewModelTest {
         assertEquals(GameResult.BLACK_WINS, finished.result)
         assertEquals(EndReason.RESIGNATION, finished.reason)
         assertEquals(1, w.engine.cancelledSearches)
+    }
+
+    // AC-25: one sound for the user's move and one for the engine's reply; none for start or undo.
+    @Test
+    fun eachHalfMove_makesOneSound_startAndUndoAreSilent() = test {
+        val w = World()
+        w.scriptE4E5()
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        assertEquals(emptyList<Sfx>(), sounds.played)
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        runCurrent()
+        assertEquals(listOf(Sfx.MOVE), sounds.played)
+
+        advanceUntilIdle()
+        assertEquals(listOf(Sfx.MOVE, Sfx.MOVE), sounds.played)
+
+        vm.onEvent(GameUiEvent.Undo)
+        advanceUntilIdle()
+        assertEquals(listOf(Sfx.MOVE, Sfx.MOVE), sounds.played)
+    }
+
+    // AC-25: the move that ends the game makes the game-end sound; with the setting off, nothing.
+    @Test
+    fun matingMove_makesTheGameEndSound_andSettingOffIsSilent() = test {
+        val w = World()
+        w.engine.givenSnapshot(rec("e2e4"), snap(whiteToMove = false, status = GameStatus.CHECKMATE))
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceUntilIdle()
+        assertEquals(listOf(Sfx.GAME_END), sounds.played)
+
+        settings.current.value = Settings(moveSounds = false)
+        sounds.played.clear()
+        val vm2 = World().also { it.scriptE4E5() }.viewModel()
+        vm2.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm2.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm2.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceUntilIdle()
+        assertEquals(emptyList<Sfx>(), sounds.played)
     }
 
     // AC-05: the engine's status ends the game at once and the board is locked.
