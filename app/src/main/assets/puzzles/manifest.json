@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "source": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+  "license": "CC0",
+  "sourceDate": "2026-11-01",
+  "sourceRows": 6193530,
+  "count": 3996,
+  "sha256": "2bba44a74a0b66cc91c1219902378b0ce29143e0aabd883354ed9f02c4d625b9",
+  "filters": {
+    "popularityMin": 90,
+    "nbPlaysMin": 1000,
+    "ratingDeviationMax": 80,
+    "ratingDeviationMaxEdgeBands": 100,
+    "edgeBands": [
+      400,
+      2600
+    ],
+    "movesMin": 2,
+    "movesMax": 10,
+    "ratingMin": 400,
+    "ratingMaxExclusive": 2800,
+    "bandWidth": 200,
+    "perBand": 333,
+    "themeMin": 100,
+    "order": "sha1(PuzzleId)",
+    "candidateCapPerBand": 20000
+  },
+  "bands": {
+    "400": 333,
+    "600": 333,
+    "800": 333,
+    "1000": 333,
+    "1200": 333,
+    "1400": 333,
+    "1600": 333,
+    "1800": 333,
+    "2000": 333,
+    "2200": 333,
+    "2400": 333,
+    "2600": 333
+  },
+  "themes": {
+    "mateIn1": 533,
+    "mateIn2": 490,
+    "mateIn3": 168,
+    "fork": 496,
+    "pin": 305,
+    "skewer": 108,
+    "discoveredAttack": 230,
+    "doubleCheck": 101,
+    "sacrifice": 417,
+    "deflection": 215,
+    "hangingPiece": 203,
+    "trappedPiece": 102,
+    "backRankMate": 155,
+    "promotion": 100,
+    "endgame": 1890
+  },
+  "themesBelowMin": [],
+  "castlingRewritten": 0,
+  "invalidDropped": 0,
+  "validator": {
+    "tool": "puzzle-check",
+    "candidatesChecked": 185032,
+    "candidatesOk": 185032,
+    "candidatesRewritten": 0,
+    "candidatesInvalid": 0,
+    "shippedInvalid": 0
+  }
+}
