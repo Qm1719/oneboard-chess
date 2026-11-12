@@ -107,8 +107,11 @@ fun MusicRoute(onBack: () -> Unit, onOpenCredits: () -> Unit, viewModel: MusicVi
 
     LaunchedEffect(viewModel) {
         viewModel.playbackEvents.collect { event ->
-            if (event is PlaybackEvent.TrackUnreadable) {
-                snackbar.showSnackbar(resources.getString(R.string.track_unreadable, event.title))
+            when (event) {
+                is PlaybackEvent.TrackUnreadable ->
+                    snackbar.showSnackbar(resources.getString(R.string.track_unreadable, event.title))
+                is PlaybackEvent.StreamUnavailable ->
+                    snackbar.showSnackbar(resources.getString(R.string.error_stream_unavailable))
             }
         }
     }
@@ -143,6 +146,7 @@ fun MusicRoute(onBack: () -> Unit, onOpenCredits: () -> Unit, viewModel: MusicVi
             askForNotificationsOnce()
         },
         onOpenCredits = onOpenCredits,
+        online = { OnlineRoute(onPlaybackStarted = ::askForNotificationsOnce) },
     )
 }
 
@@ -169,6 +173,7 @@ fun MusicScreen(
     onPlayIncluded: (Int) -> Unit,
     onPlayDevice: (Int) -> Unit,
     onOpenCredits: () -> Unit,
+    online: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(MusicTab.Included.ordinal) }
     Scaffold(
@@ -189,12 +194,7 @@ fun MusicScreen(
                 when (MusicTab.entries[tab]) {
                     MusicTab.Included -> IncludedTab(state.included, onPlayIncluded, onOpenCredits)
                     MusicTab.Device -> DeviceTab(state.device, onAllowAccess, onOpenSettings, onRetry, onPlayDevice)
-                    // T20 replaces this with the Songs/Radio tab (OnlineTab).
-                    MusicTab.Online -> StateMessage(
-                        kind = StateKind.Empty,
-                        title = stringResource(R.string.music_online_soon),
-                        modifier = Modifier.align(Alignment.Center),
-                    )
+                    MusicTab.Online -> online()
                 }
             }
         }

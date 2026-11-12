@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +47,8 @@ import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.PlaybackEvent
 import com.phubv.oneboard.domain.model.PlayerState
 import com.phubv.oneboard.domain.model.RepeatMode
+import com.phubv.oneboard.domain.model.Track
+import com.phubv.oneboard.domain.model.TrackOrigin
 import com.phubv.oneboard.ui.common.OneBoardTopBar
 import com.phubv.oneboard.ui.common.StateKind
 import com.phubv.oneboard.ui.common.StateMessage
@@ -57,8 +61,11 @@ fun NowPlayingRoute(onBack: () -> Unit, viewModel: NowPlayingViewModel = hiltVie
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            if (event is PlaybackEvent.TrackUnreadable) {
-                snackbar.showSnackbar(resources.getString(R.string.track_unreadable, event.title))
+            when (event) {
+                is PlaybackEvent.TrackUnreadable ->
+                    snackbar.showSnackbar(resources.getString(R.string.track_unreadable, event.title))
+                is PlaybackEvent.StreamUnavailable ->
+                    snackbar.showSnackbar(resources.getString(R.string.error_stream_unavailable))
             }
         }
     }
@@ -101,7 +108,7 @@ fun NowPlayingScreen(
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp)) {
             val landscape = maxWidth > maxHeight
             val art = @Composable { modifier: Modifier ->
-                ArtPlaceholder(modifier = modifier.aspectRatio(1f), iconSize = 96.dp)
+                RemoteArt(track.artworkUrl, modifier = modifier.aspectRatio(1f), iconSize = 96.dp)
             }
             val details = @Composable {
                 Details(state, onPlayPause, onNext, onPrevious, onSeek, onShuffle, onRepeat)
@@ -137,19 +144,54 @@ private fun Details(
     onRepeat: () -> Unit,
 ) {
     val track = checkNotNull(state.track)
+    val radio = track.origin == TrackOrigin.RADIO
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
             Text(track.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A station has no artist: its subtitle is "US · MP3 · 128 kbps" (screens.md S09).
             Text(
-                text = track.artist ?: stringResource(R.string.unknown_artist),
+                text = if (radio) {
+                    radioDetail(track.countryCode, track.codec, track.bitrateKbps)
+                } else {
+                    track.artist ?: stringResource(R.string.unknown_artist)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        SeekBar(state, onSeek)
+        if (track.origin == TrackOrigin.ONLINE) OnlineCredit(track)
+        // A live station has no seek bar and no times, only the chip (AC-39).
+        if (state.isLive) {
+            LiveChip(Modifier.align(Alignment.CenterHorizontally))
+        } else {
+            SeekBar(state, onSeek)
+        }
         Controls(state, onPlayPause, onNext, onPrevious, onShuffle, onRepeat)
+    }
+}
+
+/** Jamendo's terms: credit the artist and Jamendo, show the licence, link to the track page (AC-27). */
+@Composable
+private fun OnlineCredit(track: Track) {
+    val uriHandler = LocalUriHandler.current
+    Column {
+        track.creditLine?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            track.licenseUrl?.let { url ->
+                TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                    Text(stringResource(R.string.player_licence_link))
+                }
+            }
+            track.pageUrl?.let { url ->
+                TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                    Text(stringResource(R.string.player_view_on_jamendo))
+                }
+            }
+        }
     }
 }
 
@@ -191,13 +233,16 @@ private fun Controls(
     onRepeat: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        ToggleIcon(
-            icon = ShuffleIcon,
-            description = stringResource(R.string.player_shuffle),
-            stateText = stringResource(if (state.shuffle) R.string.player_state_on else R.string.player_state_off),
-            active = state.shuffle,
-            onClick = onShuffle,
-        )
+        // Shuffle and repeat make no sense for a list of live stations (screens.md S09).
+        if (!state.isLive) {
+            ToggleIcon(
+                icon = ShuffleIcon,
+                description = stringResource(R.string.player_shuffle),
+                stateText = stringResource(if (state.shuffle) R.string.player_state_on else R.string.player_state_off),
+                active = state.shuffle,
+                onClick = onShuffle,
+            )
+        }
         IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
             Icon(PreviousIcon, contentDescription = stringResource(R.string.player_previous), modifier = Modifier.size(32.dp))
         }
@@ -211,19 +256,21 @@ private fun Controls(
         IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
             Icon(NextIcon, contentDescription = stringResource(R.string.player_next), modifier = Modifier.size(32.dp))
         }
-        ToggleIcon(
-            icon = if (state.repeat == RepeatMode.ONE) RepeatOneIcon else RepeatIcon,
-            description = stringResource(R.string.player_repeat),
-            stateText = stringResource(
-                when (state.repeat) {
-                    RepeatMode.OFF -> R.string.player_repeat_off
-                    RepeatMode.ALL -> R.string.player_repeat_all
-                    RepeatMode.ONE -> R.string.player_repeat_one
-                },
-            ),
-            active = state.repeat != RepeatMode.OFF,
-            onClick = onRepeat,
-        )
+        if (!state.isLive) {
+            ToggleIcon(
+                icon = if (state.repeat == RepeatMode.ONE) RepeatOneIcon else RepeatIcon,
+                description = stringResource(R.string.player_repeat),
+                stateText = stringResource(
+                    when (state.repeat) {
+                        RepeatMode.OFF -> R.string.player_repeat_off
+                        RepeatMode.ALL -> R.string.player_repeat_all
+                        RepeatMode.ONE -> R.string.player_repeat_one
+                    },
+                ),
+                active = state.repeat != RepeatMode.OFF,
+                onClick = onRepeat,
+            )
+        }
     }
 }
 

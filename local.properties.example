@@ -1,0 +1,9 @@
+# Copy this file to local.properties (gitignored) and fill in the values. Never commit local.properties.
+
+# Path of the Android SDK on this machine (Android Studio writes it for you).
+sdk.dir=/path/to/Android/Sdk
+
+# Jamendo client_id for online songs (T20, AC-27, AC-30). Free: https://devportal.jamendo.com
+# Leave it empty and the build still works: Online > Songs shows "not set up" and Radio works.
+# Put only the client_id here, never the client secret.
+JAMENDO_CLIENT_ID=

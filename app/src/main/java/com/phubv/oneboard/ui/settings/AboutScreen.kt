@@ -109,6 +109,8 @@ fun AboutScreen(
             HorizontalDivider()
 
             ListItem(headlineContent = { Text(stringResource(R.string.about_puzzles_credit)) })
+            ListItem(headlineContent = { Text(stringResource(R.string.about_jamendo_credit)) })
+            ListItem(headlineContent = { Text(stringResource(R.string.about_radio_credit)) })
             MusicCredits(state.musicCredits, onOpenUrl)
             ListItem(headlineContent = { Text(stringResource(R.string.about_notices)) }, modifier = Modifier.clickable(onClick = onOpenNotices))
         }
