@@ -4,9 +4,10 @@
 
     <!-- Shared -->
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_more">More options</string>
     <!-- Placeholder screens (T08); each is removed when the task that builds the screen replaces it -->
     <string name="placeholder_body">This screen is built in a later task.</string>
-    <string name="placeholder_game">Game</string>
     <string name="placeholder_now_playing">Now playing</string>
 
     <!-- S01 Home -->
@@ -21,8 +22,40 @@
 
     <!-- S02 New game sheet -->
     <string name="newgame_title">New game</string>
+    <string name="newgame_color_white">White</string>
+    <string name="newgame_color_black">Black</string>
+    <string name="newgame_color_random">Random</string>
+    <string name="newgame_level">%1$d · %2$s</string>
+    <string name="level_1_name">Random</string>
+    <string name="level_2_name">Beginner</string>
+    <string name="level_3_name">Novice</string>
+    <string name="level_4_name">Casual</string>
+    <string name="level_5_name">Improver</string>
+    <string name="level_6_name">Club</string>
+    <string name="level_7_name">Strong</string>
+    <string name="level_8_name">Maximum</string>
+    <string name="newgame_replace_warning">Your current game will be ended.</string>
+    <string name="newgame_start">Start</string>
+    <string name="newgame_nnue_tag">NNUE</string>
 
     <!-- S03 Game -->
+    <string name="game_level_title">Level %1$d · %2$s</string>
+    <string name="game_player_engine">OneBoard engine</string>
+    <string name="game_player_you">You</string>
+    <string name="game_preparing_engine">Preparing the engine…</string>
+    <string name="game_thinking">Thinking…</string>
+    <string name="game_undo">Undo</string>
+    <string name="game_resign">Resign</string>
+    <string name="game_new">New game</string>
+    <string name="game_flip">Flip board</string>
+    <string name="game_resign_confirm_title">Resign this game?</string>
+    <string name="game_resign_confirm_yes">Resign</string>
+    <string name="game_move_black_first">%1$d… %2$s</string>
+    <string name="game_move_pair">%1$d. %2$s</string>
+    <string name="cd_captured_pieces">Captured: %1$s</string>
+    <string name="error_engine_failed">The chess engine stopped working.</string>
+    <string name="error_engine_unavailable">The chess engine could not be loaded on this device.</string>
+    <string name="error_strong_unavailable">The strongest levels are not available right now.</string>
     <string name="cd_square">%1$s, %2$s</string>
     <string name="cd_square_empty">%1$s, empty</string>
     <string name="cd_piece_white_king">white king</string>
@@ -49,8 +82,21 @@
     <string name="piece_rook">Rook</string>
     <string name="piece_bishop">Bishop</string>
     <string name="piece_knight">Knight</string>
+    <string name="piece_pawn">Pawn</string>
 
     <!-- S05 Result dialog -->
+    <string name="result_win">You won</string>
+    <string name="result_loss">You lost</string>
+    <string name="result_draw">Draw</string>
+    <string name="reason_checkmate">Checkmate</string>
+    <string name="reason_stalemate">Stalemate</string>
+    <string name="reason_repetition">The same position occurred three times</string>
+    <string name="reason_fifty_move">No capture or pawn move in 50 moves</string>
+    <string name="reason_insufficient_material">Neither side has enough pieces to checkmate</string>
+    <string name="reason_resignation">Resignation</string>
+    <string name="reason_abandoned">The game was abandoned</string>
+    <string name="result_new_game">New game</string>
+    <string name="result_home">Home</string>
 
     <!-- S06 Puzzle -->
     <string name="puzzle_title">Puzzles</string>

@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.phubv.oneboard.R
 import com.phubv.oneboard.ui.common.PlaceholderScreen
+import com.phubv.oneboard.ui.game.GameRoute
 import com.phubv.oneboard.ui.home.HomeRoute
 
 /**
@@ -32,7 +33,7 @@ fun OneBoardNavHost(
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) {
             HomeRoute(
-                onPlay = { navController.navigate(Routes.NEW_GAME) },
+                onPlay = { navController.navigate(Routes.game(resume = false)) },
                 onPuzzles = { navController.navigate(Routes.PUZZLE) },
                 onMusic = { navController.navigate(Routes.MUSIC) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
@@ -40,14 +41,16 @@ fun OneBoardNavHost(
                 footer = homeFooter,
             )
         }
-        composable(Routes.NEW_GAME) {
-            PlaceholderScreen(stringResource(R.string.newgame_title), back)
-        }
         composable(
             route = Routes.GAME,
             arguments = listOf(navArgument(Routes.RESUME_ARG) { type = NavType.BoolType; defaultValue = false }),
         ) {
-            PlaceholderScreen(stringResource(R.string.placeholder_game), back)
+            val resume = it.arguments?.getBoolean(Routes.RESUME_ARG) ?: false
+            GameRoute(
+                resume = resume,
+                onBack = back,
+                onHome = { navController.popBackStack(Routes.HOME, inclusive = false) },
+            )
         }
         composable(Routes.PUZZLE) {
             PlaceholderScreen(stringResource(R.string.puzzle_title), back)
