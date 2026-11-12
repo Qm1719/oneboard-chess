@@ -1,0 +1,7 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
+fxOne1,6k1/5ppp/8/8/8/n7/5PPP/R5K1 b - - 0 1,a3b5 a1a8,700,75,95,2000,backRankMate mate mateIn1 oneMove,,
+fxMult,r4rk1/ppp2ppp/4p3/8/2nPqBQ1/2P1P3/PP4PP/R4RK1 b - - 1 17,c4e3 g4e2 e4g2 e2g2 e3g2 g1g2,2043,75,95,2000,advantage long middlegame,,
+fxMate,6k1/5ppp/2n5/8/8/8/5PPP/RR4K1 b - - 0 1,c6e5 a1a8,800,75,95,2000,backRankMate mate mateIn1 oneMove,,
+fxProm,4k3/P7/8/8/8/8/8/4K3 b - - 0 1,e8e7 a7a8q,900,75,95,2000,advancedPawn endgame oneMove promotion,,
+fxUnde,8/6Pp/7k/8/7r/6R1/8/K7 b - - 0 1,h4h5 g7g8n,1700,75,95,2000,endgame mate mateIn1 oneMove promotion underPromotion,,
+fxCast,r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1,e8c8 e1g1 d8d1 f1d1,1500,75,95,2000,endgame short,,
