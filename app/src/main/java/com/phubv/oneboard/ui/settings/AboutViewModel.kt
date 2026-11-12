@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phubv.oneboard.domain.model.Result
 import com.phubv.oneboard.domain.model.StrongEval
+import com.phubv.oneboard.domain.model.Track
+import com.phubv.oneboard.domain.usecase.music.ObserveLibraryUseCase
 import com.phubv.oneboard.domain.usecase.settings.ObserveEngineInfoUseCase
 import com.phubv.oneboard.domain.usecase.settings.RunEngineSelfTestUseCase
 import com.phubv.oneboard.domain.usecase.settings.SelfTestResult
@@ -31,20 +33,25 @@ sealed interface SelfTestState {
     data class Failed(val reason: String) : SelfTestState
 }
 
+/** @property musicCredits the included tracks, listed under "Music credits" (AC-20). */
 data class AboutUiState(
     val engine: EngineVersion = EngineVersion.Loading,
     val strongEval: StrongEval = StrongEval.NOT_PREPARED,
     val selfTest: SelfTestState = SelfTestState.Idle,
+    val musicCredits: List<Track> = emptyList(),
 )
 
-/** S13 (AC-33, AC-38). The self-test runs off the main thread inside the engine layer. */
+/** S13 (AC-20, AC-33, AC-38). The self-test runs off the main thread inside the engine layer. */
 @HiltViewModel
 class AboutViewModel @Inject constructor(
     private val engineInfo: ObserveEngineInfoUseCase,
     private val runSelfTest: RunEngineSelfTestUseCase,
+    library: ObserveLibraryUseCase,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AboutUiState(strongEval = engineInfo.capabilities.value.strongEval))
+    private val _state = MutableStateFlow(
+        AboutUiState(strongEval = engineInfo.capabilities.value.strongEval, musicCredits = library.bundled()),
+    )
     val state: StateFlow<AboutUiState> = _state.asStateFlow()
 
     init {

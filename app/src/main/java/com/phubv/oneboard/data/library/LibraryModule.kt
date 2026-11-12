@@ -21,10 +21,13 @@ object LibraryModule {
     fun provideDeviceAudioSource(@ApplicationContext context: Context): DeviceAudioSource =
         MediaStoreAudioSource(context)
 
-    /** T18: replace [NoBundledTracks] with the reader of `assets/music/tracks.json`. */
+    /** The included tracks listed in `assets/music/tracks.json` (T18, AC-20). */
     @Provides
     @Singleton
-    fun provideBundledTrackSource(): BundledTrackSource = NoBundledTracks
+    fun provideBundledTrackSource(@ApplicationContext context: Context): BundledTrackSource =
+        AssetBundledTrackSource {
+            context.assets.open(AssetBundledTrackSource.MANIFEST_PATH).bufferedReader().use { it.readText() }
+        }
 
     @Provides
     @Singleton

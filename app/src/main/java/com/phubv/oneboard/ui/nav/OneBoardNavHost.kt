@@ -72,7 +72,7 @@ fun OneBoardNavHost(
             withMiniPlayer { PlaceholderScreen(stringResource(R.string.themes_title), back) }
         }
         composable(Routes.MUSIC) {
-            withMiniPlayer { MusicRoute(onBack = back) }
+            withMiniPlayer { MusicRoute(onBack = back, onOpenCredits = { navController.navigate(Routes.ABOUT) }) }
         }
         composable(Routes.ONLINE) {
             PlaceholderScreen(stringResource(R.string.music_tab_online), back)

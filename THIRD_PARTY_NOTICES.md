@@ -33,3 +33,22 @@ by lichess.org under Creative Commons CC0 1.0. Columns and lines are unchanged e
   `official-stockfish/networks` as CC0 (`https://sources.debian.org/src/stockfish/17-1/debian/copyright`).
   CC0 and GPL-3.0 are both compatible with this GPL-3.0-or-later app, so shipping is allowed either
   way. T25 confirms this against the networks repository itself.
+
+## Included music (T18)
+
+`app/src/main/assets/music/` holds three tracks that play with no permission and no network. The
+list, with SHA-256 of each file, is `tracks.json`; the licence details are in `LICENSES.md` next to
+it. The app shows the credits under "About and credits".
+
+- *Dawn's Break* and *Snowdrops* by Shane Ivers (Silverman Sound), licensed under Creative Commons
+  Attribution 4.0 International (CC BY 4.0), `https://creativecommons.org/licenses/by/4.0/`.
+  Sources: `https://www.silvermansound.com/free-music/dawns-break` and
+  `https://www.silvermansound.com/free-music/snowdrops`. Credit asked by the author:
+  "Music: *Title* by Shane Ivers - https://www.silvermansound.com".
+- *The Budding of Consciousness* by Yoiyami, released under CC0 1.0 Universal,
+  `https://creativecommons.org/publicdomain/zero/1.0/`. Source: OpenGameArt,
+  `https://opengameart.org/content/the-budding-of-consciousness-%E2%80%93-cc0-ambient-minimalist-theme-yoiyami-blue-series-%E2%80%93-no4`.
+  No credit is required; the author suggests "Music by Yoiyami (CC0)".
+- Changes: all three files were re-encoded to 128 kbps, 44.1 kHz MP3 (the originals were a
+  320 kbps MP3 for the two Shane Ivers tracks and a 48 kHz WAV for Yoiyami's track). The music is
+  not edited otherwise. The licence of each track was read on its source page on 2026-11-12.

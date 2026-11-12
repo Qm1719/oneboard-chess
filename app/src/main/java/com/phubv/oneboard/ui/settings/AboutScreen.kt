@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phubv.oneboard.BuildConfig
 import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.StrongEval
+import com.phubv.oneboard.domain.model.Track
 import com.phubv.oneboard.ui.common.OneBoardTopBar
 
 @Composable
@@ -50,6 +52,7 @@ fun AboutRoute(onBack: () -> Unit, viewModel: AboutViewModel = hiltViewModel()) 
         onOpenSource = { context.openUrl(sourceUrl) },
         onOpenLicence = { context.openUrl("$sourceUrl/blob/main/LICENSE") },
         onOpenNotices = { context.openUrl("$sourceUrl/blob/main/THIRD_PARTY_NOTICES.md") },
+        onOpenUrl = { context.openUrl(it) },
     )
 }
 
@@ -63,8 +66,8 @@ private fun Context.openUrl(url: String) {
 }
 
 /**
- * S13. The T17 and T18 parts (music credits) and the T20 credit lines are added by those tasks
- * (see "Handover notes" in TASKS.md).
+ * S13. Lists the music credits of the included tracks (AC-20). The T20 credit lines (Jamendo, Radio
+ * Browser) are added by that task (see "Handover notes" in TASKS.md).
  */
 @Composable
 fun AboutScreen(
@@ -74,6 +77,7 @@ fun AboutScreen(
     onOpenSource: () -> Unit,
     onOpenLicence: () -> Unit,
     onOpenNotices: () -> Unit,
+    onOpenUrl: (String) -> Unit,
 ) {
     Scaffold(topBar = { OneBoardTopBar(title = stringResource(R.string.about_title), onBack = onBack) }) { inner ->
         Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState())) {
@@ -105,9 +109,52 @@ fun AboutScreen(
             HorizontalDivider()
 
             ListItem(headlineContent = { Text(stringResource(R.string.about_puzzles_credit)) })
+            MusicCredits(state.musicCredits, onOpenUrl)
             ListItem(headlineContent = { Text(stringResource(R.string.about_notices)) }, modifier = Modifier.clickable(onClick = onOpenNotices))
         }
     }
+}
+
+/** Title, artist, licence and source of every included track, with the attribution text each author asks for. */
+@Composable
+private fun MusicCredits(tracks: List<Track>, onOpenUrl: (String) -> Unit) {
+    if (tracks.isEmpty()) return
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.about_music_credits), style = MaterialTheme.typography.titleMedium) },
+        supportingContent = { Text(stringResource(R.string.about_music_changes)) },
+    )
+    for (track in tracks) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    stringResource(
+                        R.string.about_music_track,
+                        track.title,
+                        track.artist ?: stringResource(R.string.unknown_artist),
+                    ),
+                )
+            },
+            supportingContent = {
+                Column {
+                    track.creditLine?.let { Text(it) }
+                    track.licenseUrl?.let { url ->
+                        Text(stringResource(R.string.about_music_licence, licenceNameRes(url)?.let { stringResource(it) } ?: url))
+                    }
+                }
+            },
+            trailingContent = track.licenseUrl?.let { url ->
+                { TextButton(onClick = { onOpenUrl(url) }) { Text(stringResource(R.string.about_music_licence_link)) } }
+            },
+            modifier = track.pageUrl?.let { url -> Modifier.clickable { onOpenUrl(url) } } ?: Modifier,
+        )
+    }
+}
+
+/** The short name (string resource) of a licence link of the included tracks; null for any other link. */
+internal fun licenceNameRes(licenseUrl: String): Int? = when {
+    "creativecommons.org/licenses/by/4.0" in licenseUrl -> R.string.licence_cc_by_4
+    "creativecommons.org/publicdomain/zero/1.0" in licenseUrl -> R.string.licence_cc0_1
+    else -> null
 }
 
 @Composable

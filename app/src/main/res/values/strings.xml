@@ -126,6 +126,7 @@
     <string name="music_open_settings">Open settings</string>
     <string name="music_loading">Scanning your music…</string>
     <string name="music_updating">Updating list…</string>
+    <string name="music_credits_link">Music credits</string>
     <string name="music_empty">No MP3 files found.</string>
     <string name="error_scan">Could not read your music.</string>
     <plurals name="music_track_count">
@@ -184,6 +185,13 @@
     <string name="about_selftest_fail">Engine self-test failed.</string>
     <string name="about_selftest_fail_reason">%1$s</string>
     <string name="about_puzzles_credit">Puzzles: Lichess puzzle database, CC0</string>
+    <string name="about_music_credits">Music credits</string>
+    <string name="about_music_changes">The included tracks were re-encoded to 128 kbps MP3 to save space.</string>
+    <string name="about_music_track">%1$s · %2$s</string>
+    <string name="about_music_licence">Licence: %1$s</string>
+    <string name="about_music_licence_link">Licence</string>
+    <string name="licence_cc_by_4" translatable="false">CC BY 4.0</string>
+    <string name="licence_cc0_1" translatable="false">CC0 1.0</string>
     <string name="about_notices">Third-party notices</string>
 
     <!-- S14 State component -->
