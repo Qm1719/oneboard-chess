@@ -4,9 +4,13 @@ import com.phubv.oneboard.domain.model.AppError
 import com.phubv.oneboard.domain.model.EngineCapabilities
 import com.phubv.oneboard.domain.model.Result
 import com.phubv.oneboard.domain.model.StrongEval
+import com.phubv.oneboard.domain.model.TrackOrigin
+import com.phubv.oneboard.domain.usecase.music.ObserveLibraryUseCase
 import com.phubv.oneboard.domain.usecase.settings.ObserveEngineInfoUseCase
 import com.phubv.oneboard.domain.usecase.settings.RunEngineSelfTestUseCase
 import com.phubv.oneboard.fakes.FakeChessEngine
+import com.phubv.oneboard.fakes.FakeLibraryRepository
+import com.phubv.oneboard.fakes.testTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,7 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-// AC-33 (self-test states), AC-29 (engine library missing), AC-38 (NNUE status)
+// AC-33 (self-test states), AC-29 (engine library missing), AC-38 (NNUE status), AC-20 (music credits)
 @OptIn(ExperimentalCoroutinesApi::class)
 class AboutViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -28,7 +32,9 @@ class AboutViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = AboutViewModel(ObserveEngineInfoUseCase(engine), RunEngineSelfTestUseCase(engine))
+    private val library = FakeLibraryRepository()
+
+    private fun vm() = AboutViewModel(ObserveEngineInfoUseCase(engine), RunEngineSelfTestUseCase(engine), ObserveLibraryUseCase(library))
 
     private fun scriptPass() {
         engine.givenPerft(RunEngineSelfTestUseCase.START_FEN, 3, Result.Ok(8_902))
@@ -90,5 +96,18 @@ class AboutViewModelTest {
         vm.runSelfTest()
         advanceUntilIdle()
         assert(vm.state.value.selfTest is SelfTestState.Passed)
+    }
+
+    @Test
+    fun listsTheIncludedTracksAsMusicCredits() = runTest(dispatcher) {
+        val included = listOf(testTrack(-1, "Dawn's Break", "Shane Ivers", TrackOrigin.BUNDLED), testTrack(-2, origin = TrackOrigin.BUNDLED))
+        library.bundled = included
+
+        assertEquals(included, vm().state.value.musicCredits)
+    }
+
+    @Test
+    fun noIncludedTracks_meansNoCreditsSection() = runTest(dispatcher) {
+        assertEquals(emptyList<com.phubv.oneboard.domain.model.Track>(), vm().state.value.musicCredits)
     }
 }

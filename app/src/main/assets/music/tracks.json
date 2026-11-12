@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "file": "dawns-break.mp3",
+      "title": "Dawn's Break",
+      "artist": "Shane Ivers",
+      "durationMs": 162795,
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://www.silvermansound.com/free-music/dawns-break",
+      "credit": "Music: Dawn's Break by Shane Ivers - https://www.silvermansound.com",
+      "sha256": "b0f42f2d4c28aed10b46b30a907fde6c63a2fcd6a22e9311594ad28d032417f1"
+    },
+    {
+      "file": "snowdrops.mp3",
+      "title": "Snowdrops",
+      "artist": "Shane Ivers",
+      "durationMs": 191478,
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://www.silvermansound.com/free-music/snowdrops",
+      "credit": "Music: Snowdrops by Shane Ivers - https://www.silvermansound.com",
+      "sha256": "eebd0b7a7280f3e5779a9927d774114c6bd8b73937f3a5b6bf7b1799b200635b"
+    },
+    {
+      "file": "the_budding_of_consciousness.mp3",
+      "title": "The Budding of Consciousness",
+      "artist": "Yoiyami",
+      "durationMs": 224026,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://opengameart.org/content/the-budding-of-consciousness-%E2%80%93-cc0-ambient-minimalist-theme-yoiyami-blue-series-%E2%80%93-no4",
+      "credit": "Music by Yoiyami (CC0)",
+      "sha256": "202e1f6e7acd0a635935cb47312937bdfb81e8af3566e7d12ead8760b8467a69"
+    }
+  ]
+}

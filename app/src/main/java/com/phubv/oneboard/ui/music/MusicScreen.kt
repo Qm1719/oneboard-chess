@@ -79,7 +79,7 @@ private val AudioPermissionName: String
  * once, when the first track starts; playback does not wait for it (AC-23).
  */
 @Composable
-fun MusicRoute(onBack: () -> Unit, viewModel: MusicViewModel = hiltViewModel()) {
+fun MusicRoute(onBack: () -> Unit, onOpenCredits: () -> Unit, viewModel: MusicViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -142,6 +142,7 @@ fun MusicRoute(onBack: () -> Unit, viewModel: MusicViewModel = hiltViewModel()) 
             viewModel.onEvent(MusicEvent.PlayDevice(it))
             askForNotificationsOnce()
         },
+        onOpenCredits = onOpenCredits,
     )
 }
 
@@ -167,6 +168,7 @@ fun MusicScreen(
     onRetry: () -> Unit,
     onPlayIncluded: (Int) -> Unit,
     onPlayDevice: (Int) -> Unit,
+    onOpenCredits: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(MusicTab.Included.ordinal) }
     Scaffold(
@@ -185,7 +187,7 @@ fun MusicScreen(
             }
             Box(Modifier.fillMaxSize()) {
                 when (MusicTab.entries[tab]) {
-                    MusicTab.Included -> IncludedTab(state.included, onPlayIncluded)
+                    MusicTab.Included -> IncludedTab(state.included, onPlayIncluded, onOpenCredits)
                     MusicTab.Device -> DeviceTab(state.device, onAllowAccess, onOpenSettings, onRetry, onPlayDevice)
                     // T20 replaces this with the Songs/Radio tab (OnlineTab).
                     MusicTab.Online -> StateMessage(
@@ -200,13 +202,19 @@ fun MusicScreen(
 }
 
 @Composable
-private fun IncludedTab(tracks: List<Track>, onPlay: (Int) -> Unit) {
+private fun IncludedTab(tracks: List<Track>, onPlay: (Int) -> Unit, onOpenCredits: () -> Unit) {
     if (tracks.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             StateMessage(kind = StateKind.Empty, title = stringResource(R.string.music_included_empty))
         }
     } else {
-        TrackList(tracks, onPlay)
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) { TrackList(tracks, onPlay) }
+            // screens.md S08: footer link to the credits (S13).
+            TextButton(onClick = onOpenCredits, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.music_credits_link))
+            }
+        }
     }
 }
 
