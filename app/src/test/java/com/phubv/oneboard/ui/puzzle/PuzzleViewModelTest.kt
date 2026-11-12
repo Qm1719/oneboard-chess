@@ -22,12 +22,16 @@ import com.phubv.oneboard.domain.puzzle.record
 import com.phubv.oneboard.domain.puzzle.scriptLine
 import com.phubv.oneboard.domain.puzzle.scriptOffLine
 import com.phubv.oneboard.domain.puzzle.snapshot
+import com.phubv.oneboard.domain.repo.Sfx
+import com.phubv.oneboard.domain.usecase.PlayMoveSoundUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.ImportPuzzlesUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.NextPuzzleUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.ObservePuzzleProfileUseCase
 import com.phubv.oneboard.domain.usecase.puzzle.SetPuzzleThemeUseCase
 import com.phubv.oneboard.fakes.FakeChessEngine
 import com.phubv.oneboard.fakes.FakePuzzleRepository
+import com.phubv.oneboard.fakes.FakeSettingsRepository
+import com.phubv.oneboard.fakes.FakeSoundEffects
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -69,6 +73,8 @@ class PuzzleViewModelTest {
 
     private val whiteRook = Piece(PieceColor.WHITE, PieceType.ROOK)
 
+    private val sounds = FakeSoundEffects()
+
     private inner class World(puzzles: List<Puzzle>) {
         val repo = FakePuzzleRepository(puzzles)
         val engine = FakeChessEngine()
@@ -99,6 +105,7 @@ class PuzzleViewModelTest {
             sessions = PuzzleSessionFactory(engine, repo) { now += 10; now },
             setTheme = SetPuzzleThemeUseCase(repo),
             observeProfile = ObservePuzzleProfileUseCase(repo),
+            playMoveSound = PlayMoveSoundUseCase(sounds, FakeSettingsRepository()),
         )
     }
 
@@ -294,6 +301,7 @@ class PuzzleViewModelTest {
         vm.onEvent(tap("a8"))
         advanceUntilIdle()
         assertEquals(AttemptOutcome.SOLVED_AFTER_ERROR, (vm.uiState.value as PuzzleUiState.Solved).outcome)
+        assertEquals(listOf(Sfx.PUZZLE_WRONG, Sfx.PUZZLE_CORRECT), sounds.played) // AC-25
     }
 
     @Test
