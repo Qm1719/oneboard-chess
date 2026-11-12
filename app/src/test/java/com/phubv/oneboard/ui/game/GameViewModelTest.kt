@@ -1,0 +1,297 @@
+package com.phubv.oneboard.ui.game
+
+import androidx.lifecycle.ViewModelStore
+import com.phubv.oneboard.domain.model.AppError
+import com.phubv.oneboard.domain.model.EndReason
+import com.phubv.oneboard.domain.model.GameResult
+import com.phubv.oneboard.domain.model.GameStatus
+import com.phubv.oneboard.domain.model.PieceType
+import com.phubv.oneboard.domain.model.Square
+import com.phubv.oneboard.domain.model.UciMove
+import com.phubv.oneboard.domain.usecase.game.ColorChoice
+import com.phubv.oneboard.domain.usecase.game.GameFixtures
+import com.phubv.oneboard.domain.usecase.game.GameFixtures.World
+import com.phubv.oneboard.domain.usecase.game.GameFixtures.rec
+import com.phubv.oneboard.domain.usecase.game.GameFixtures.snap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(block: suspend TestScope.() -> Unit) = runTest(dispatcher.scheduler) { block() }
+
+    private fun World.viewModel() = GameViewModel(start, load, play, engineMove, undo, resign)
+
+    private fun sq(name: String) = Square.fromName(name)!!
+
+    private fun GameViewModel.playing() = uiState.value as GameUiState.Playing
+
+    /** White: after e2e4 the engine answers e7e5 after [engineDelay] ms. */
+    private fun World.scriptE4E5(engineDelay: Long = 1_000) {
+        engine.givenSnapshot(rec("e2e4"), snap(whiteToMove = false))
+        engine.givenBestMove(rec("e2e4"), UciMove("e7e5"))
+        engine.givenSnapshot(rec("e2e4", "e7e5"), GameFixtures.START_SNAP.copy(fen = "after e5"))
+        engine.bestMoveDelayMs = engineDelay
+    }
+
+    // AC-03: own piece → exactly its legal targets; other squares play nothing.
+    @Test
+    fun selection_showsEngineTargets_andOtherTapsPlayNothing() = test {
+        val w = World()
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        val calls = w.engine.snapshotCalls.size
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        assertEquals(sq("e2"), vm.playing().selection)
+        assertEquals(setOf(sq("e3"), sq("e4")), vm.playing().targets)
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e7"))) // opponent's piece
+        assertNull(vm.playing().selection)
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("a5"))) // not a target
+        assertNull(vm.playing().selection)
+        runCurrent()
+        assertEquals(calls, w.engine.snapshotCalls.size)
+    }
+
+    // AC-03, AC-06: a target plays the move; the engine thinks at once, input is locked, then it replies.
+    @Test
+    fun userMove_thenEngineReply_withLockedBoard() = test {
+        val w = World().apply { scriptE4E5() }
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        runCurrent()
+        assertTrue(vm.playing().thinking)
+        assertTrue(vm.playing().canUndo)
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("g1"))) // locked while thinking
+        assertNull(vm.playing().selection)
+
+        advanceUntilIdle()
+        assertFalse(vm.playing().thinking)
+        assertEquals(rec("e2e4", "e7e5"), vm.playing().game.record)
+    }
+
+    // AC-02: as Black, the engine makes the first move.
+    @Test
+    fun userBlack_engineMovesFirst() = test {
+        val w = World()
+        w.engine.givenBestMove(rec(), UciMove("e2e4"))
+        w.engine.givenSnapshot(rec("e2e4"), snap(whiteToMove = false))
+        val vm = w.viewModel()
+
+        vm.onEvent(GameUiEvent.Start(ColorChoice.BLACK, 2))
+        runCurrent()
+        assertTrue(vm.playing().thinking)
+        assertFalse(vm.playing().canUndo)
+
+        advanceUntilIdle()
+        assertFalse(vm.playing().thinking)
+        assertEquals(rec("e2e4"), vm.playing().game.record)
+    }
+
+    // AC-04: several moves with the same from and to open the picker; dismiss plays nothing.
+    @Test
+    fun promotion_pickerAndDismiss() = test {
+        val w = World()
+        val promo = snap(
+            whiteToMove = true,
+            legal = listOf("e7e8q", "e7e8r", "e7e8b", "e7e8n"),
+            pieces = mapOf("e7" to GameFixtures.WP),
+        )
+        w.engine.givenSnapshot(rec(), promo)
+        w.engine.givenSnapshot(rec("e7e8n"), snap(whiteToMove = false))
+        w.engine.bestMoveDelayMs = 10_000
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e7")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e8")))
+        val picker = vm.uiState.value as GameUiState.Promotion
+        assertEquals(4, picker.choices.size)
+
+        vm.onEvent(GameUiEvent.PromotionDismissed)
+        runCurrent()
+        assertEquals(rec(), vm.playing().game.record)
+
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e7")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e8")))
+        vm.onEvent(GameUiEvent.PromotionChosen(PieceType.KNIGHT))
+        runCurrent()
+        assertEquals(rec("e7e8n"), vm.playing().game.record)
+    }
+
+    // AC-07: New game while thinking stops the search; its move is never applied.
+    @Test
+    fun newGame_whileThinking_dropsSearch() = test {
+        val w = World().apply { scriptE4E5(engineDelay = 3_000) }
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceTimeBy(1_000)
+
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 4))
+        advanceUntilIdle()
+
+        assertEquals(1, w.engine.cancelledSearches)
+        assertEquals(rec(), vm.playing().game.record)
+        assertEquals(4, vm.playing().game.level)
+        assertFalse(rec("e2e4", "e7e5") in w.engine.snapshotCalls)
+        assertTrue(w.repo.games.none { it.record == rec("e2e4", "e7e5") })
+    }
+
+    // AC-07, AC-08: Undo while thinking stops the search and takes back only the user's move.
+    @Test
+    fun undo_whileThinking_takesBackUserMoveOnly() = test {
+        val w = World().apply { scriptE4E5(engineDelay = 3_000) }
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceTimeBy(500)
+
+        vm.onEvent(GameUiEvent.Undo)
+        advanceUntilIdle()
+
+        assertEquals(1, w.engine.cancelledSearches)
+        assertEquals(rec(), vm.playing().game.record)
+        assertFalse(vm.playing().thinking)
+        assertFalse(vm.playing().canUndo)
+    }
+
+    // AC-08: Undo on the user's turn takes back two half-moves.
+    @Test
+    fun undo_onUsersTurn_takesBackTwo() = test {
+        val w = World().apply { scriptE4E5(engineDelay = 0) }
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceUntilIdle()
+        assertEquals(rec("e2e4", "e7e5"), vm.playing().game.record)
+
+        vm.onEvent(GameUiEvent.Undo)
+        advanceUntilIdle()
+        assertEquals(rec(), vm.playing().game.record)
+    }
+
+    // AC-05, AC-07: Resign while thinking stops the search; the engine wins by resignation.
+    @Test
+    fun resign_whileThinking() = test {
+        val w = World().apply { scriptE4E5(engineDelay = 3_000) }
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceTimeBy(100)
+
+        vm.onEvent(GameUiEvent.Resign)
+        advanceUntilIdle()
+
+        val finished = vm.uiState.value as GameUiState.Finished
+        assertEquals(GameResult.BLACK_WINS, finished.result)
+        assertEquals(EndReason.RESIGNATION, finished.reason)
+        assertEquals(1, w.engine.cancelledSearches)
+    }
+
+    // AC-05: the engine's status ends the game at once and the board is locked.
+    @Test
+    fun checkmate_finishes_andLocksBoard() = test {
+        val w = World()
+        w.engine.givenSnapshot(rec("e2e4"), snap(whiteToMove = false, status = GameStatus.CHECKMATE))
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceUntilIdle()
+
+        val finished = vm.uiState.value as GameUiState.Finished
+        assertEquals(GameResult.WHITE_WINS, finished.result)
+        assertEquals(EndReason.CHECKMATE, finished.reason)
+        assertTrue(w.engine.bestMoveCalls.isEmpty())
+        vm.onEvent(GameUiEvent.SquareTapped(sq("g1")))
+        assertTrue(vm.uiState.value is GameUiState.Finished)
+    }
+
+    // AC-07: leaving the screen (ViewModel cleared) stops the search; nothing is saved after.
+    @Test
+    fun cleared_whileThinking_stopsSearch() = test {
+        val w = World().apply { scriptE4E5(engineDelay = 3_000) }
+        val vm = w.viewModel()
+        val store = ViewModelStore().apply { put("game", vm) }
+        vm.onEvent(GameUiEvent.Start(ColorChoice.WHITE, 3))
+        runCurrent()
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e2")))
+        vm.onEvent(GameUiEvent.SquareTapped(sq("e4")))
+        advanceTimeBy(200)
+
+        store.clear()
+        advanceUntilIdle()
+        assertEquals(1, w.engine.cancelledSearches)
+        assertTrue(w.repo.games.none { it.record == rec("e2e4", "e7e5") })
+    }
+
+    // AC-29: an engine failure during its turn shows the error state.
+    @Test
+    fun engineFailure_showsError() = test {
+        val w = World()
+        w.engine.givenBestMoveError(rec(), AppError.EngineFailure("panic"))
+        val vm = w.viewModel()
+        vm.onEvent(GameUiEvent.Start(ColorChoice.BLACK, 3))
+        advanceUntilIdle()
+        assertEquals(GameUiState.Error(AppError.EngineFailure("panic")), vm.uiState.value)
+    }
+
+    // AC-10: resuming a game where the engine owes a move starts the search.
+    @Test
+    fun resume_engineToMove_startsSearch() = test {
+        val w = World()
+        w.start(ColorChoice.BLACK, 3)
+        w.engine.givenBestMove(rec(), UciMove("e2e4"))
+        w.engine.givenSnapshot(rec("e2e4"), snap(whiteToMove = false))
+        val vm = w.viewModel()
+
+        vm.onEvent(GameUiEvent.Resume)
+        runCurrent()
+        assertTrue(vm.playing().thinking)
+        advanceUntilIdle()
+        assertEquals(rec("e2e4"), vm.playing().game.record)
+    }
+}
