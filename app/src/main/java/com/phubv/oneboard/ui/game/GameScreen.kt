@@ -1,0 +1,514 @@
+package com.phubv.oneboard.ui.game
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.phubv.oneboard.R
+import com.phubv.oneboard.domain.model.AppError
+import com.phubv.oneboard.domain.model.Game
+import com.phubv.oneboard.domain.model.LegalMove
+import com.phubv.oneboard.domain.model.Piece
+import com.phubv.oneboard.domain.model.PieceColor
+import com.phubv.oneboard.domain.model.PieceType
+import com.phubv.oneboard.domain.model.PositionSnapshot
+import com.phubv.oneboard.domain.model.Square
+import com.phubv.oneboard.domain.model.UserColor
+import com.phubv.oneboard.domain.usecase.game.capturedPieces
+import com.phubv.oneboard.ui.board.BoardHighlights
+import com.phubv.oneboard.ui.board.ChessBoard
+import com.phubv.oneboard.ui.board.PieceGlyph
+import com.phubv.oneboard.ui.board.PromotionPicker
+import com.phubv.oneboard.ui.common.OneBoardTopBar
+import com.phubv.oneboard.ui.common.Skeleton
+import com.phubv.oneboard.ui.common.StateKind
+import com.phubv.oneboard.ui.common.StateMessage
+import com.phubv.oneboard.ui.theme.LocalBoardColors
+
+/**
+ * S03 with S02, S04 and S05 over it. [resume] opens the unfinished game; otherwise the New game
+ * sheet opens first and its Start begins the game.
+ */
+@Composable
+fun GameRoute(
+    resume: Boolean,
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+    viewModel: GameViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Survives rotation, so a recreated screen does not reload (and cancel) the running game.
+    var resumeRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(resume) {
+        if (resume && !resumeRequested) {
+            resumeRequested = true
+            viewModel.onEvent(GameUiEvent.Resume)
+        }
+    }
+    GameScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        onHome = onHome,
+        startWithSheet = !resume,
+    )
+}
+
+@Composable
+fun GameScreen(
+    state: GameUiState,
+    onEvent: (GameUiEvent) -> Unit,
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+    startWithSheet: Boolean,
+) {
+    var sheetOpen by rememberSaveable { mutableStateOf(startWithSheet) }
+    var flipped by rememberSaveable { mutableStateOf(false) }
+    var confirmResign by rememberSaveable { mutableStateOf(false) }
+    val shown = state.shown()
+    val finishedId = (state as? GameUiState.Finished)?.game?.id
+    var resultDismissed by rememberSaveable(finishedId) { mutableStateOf(false) }
+
+    val title = shown?.game?.let {
+        stringResource(R.string.game_level_title, it.level, stringResource(levelNameRes(it.level)))
+    } ?: stringResource(R.string.newgame_title)
+
+    Scaffold(
+        topBar = {
+            OneBoardTopBar(
+                title = title,
+                onBack = onBack,
+                actions = {
+                    OverflowMenu(
+                        onNewGame = { sheetOpen = true },
+                        onFlip = { flipped = !flipped },
+                        flipEnabled = shown != null,
+                    )
+                },
+            )
+        },
+    ) { inner ->
+        Box(Modifier.fillMaxSize().padding(inner)) {
+            when {
+                shown != null -> GameContent(
+                    shown = shown,
+                    flipped = flipped,
+                    onEvent = onEvent,
+                    onNewGame = { sheetOpen = true },
+                    onResign = { confirmResign = true },
+                    onHome = onHome,
+                )
+                state is GameUiState.Error -> StateMessage(
+                    kind = StateKind.Error,
+                    modifier = Modifier.align(Alignment.Center),
+                    title = stringResource(state.error.messageRes()),
+                    actionLabel = if (state.error == AppError.EngineUnavailable) {
+                        stringResource(R.string.common_back)
+                    } else {
+                        stringResource(R.string.game_new)
+                    },
+                    onAction = if (state.error == AppError.EngineUnavailable) onBack else ({ sheetOpen = true }),
+                )
+                state is GameUiState.PreparingEngine -> StateMessage(
+                    kind = StateKind.Loading,
+                    modifier = Modifier.align(Alignment.Center),
+                    title = stringResource(R.string.game_preparing_engine),
+                )
+                else -> LoadingBoard()
+            }
+        }
+    }
+
+    if (sheetOpen) {
+        NewGameSheet(
+            replacesGame = state is GameUiState.Playing || state is GameUiState.Promotion,
+            onStart = { color, level ->
+                sheetOpen = false
+                flipped = false
+                onEvent(GameUiEvent.Start(color, level))
+            },
+            onDismiss = {
+                sheetOpen = false
+                // Opened on entry and closed without starting: there is no game to show.
+                if (state is GameUiState.Loading) onBack()
+            },
+        )
+    }
+
+    if (confirmResign) {
+        AlertDialog(
+            onDismissRequest = { confirmResign = false },
+            title = { Text(stringResource(R.string.game_resign_confirm_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmResign = false
+                    onEvent(GameUiEvent.Resign)
+                }) { Text(stringResource(R.string.game_resign_confirm_yes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResign = false }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+
+    if (state is GameUiState.Finished && !resultDismissed) {
+        ResultDialog(
+            outcome = state.result.outcomeFor(state.game.userColor),
+            reason = state.reason,
+            onNewGame = {
+                resultDismissed = true
+                sheetOpen = true
+            },
+            onHome = onHome,
+            onDismiss = { resultDismissed = true },
+        )
+    }
+}
+
+@Composable
+private fun OverflowMenu(onNewGame: () -> Unit, onFlip: () -> Unit, flipEnabled: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(imageVector = MoreIcon, contentDescription = stringResource(R.string.common_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.game_new)) },
+                onClick = {
+                    open = false
+                    onNewGame()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.game_flip)) },
+                enabled = flipEnabled,
+                onClick = {
+                    open = false
+                    onFlip()
+                },
+            )
+        }
+    }
+}
+
+/** Board-shaped skeleton while the first snapshot loads (screens.md S03, Loading). */
+@Composable
+private fun LoadingBoard() {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        Skeleton(Modifier.size(minOf(maxWidth, maxHeight)))
+    }
+}
+
+/** What S03 draws, whichever of Playing, Promotion or Finished the ViewModel is in. */
+private data class Shown(
+    val game: Game,
+    val snapshot: PositionSnapshot,
+    val selection: Square?,
+    val targets: Set<Square>,
+    val thinking: Boolean,
+    val canUndo: Boolean,
+    val finished: Boolean,
+    val promotion: List<LegalMove>?,
+)
+
+private fun GameUiState.shown(): Shown? = when (this) {
+    is GameUiState.Playing -> Shown(game, snapshot, selection, targets, thinking, canUndo, false, null)
+    is GameUiState.Promotion -> with(playing) {
+        Shown(game, snapshot, selection, targets, thinking, canUndo, false, choices)
+    }
+    is GameUiState.Finished -> Shown(game, snapshot, null, emptySet(), false, false, true, null)
+    else -> null
+}
+
+private fun AppError.messageRes(): Int = when (this) {
+    AppError.EngineUnavailable -> R.string.error_engine_unavailable
+    AppError.StrongEvalUnavailable, AppError.NotEnoughStorage -> R.string.error_strong_unavailable
+    else -> R.string.error_engine_failed
+}
+
+@Composable
+private fun GameContent(
+    shown: Shown,
+    flipped: Boolean,
+    onEvent: (GameUiEvent) -> Unit,
+    onNewGame: () -> Unit,
+    onResign: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val userColor = if (shown.game.userColor == UserColor.WHITE) PieceColor.WHITE else PieceColor.BLACK
+    val bottom = if (flipped) userColor.other() else userColor
+    val rows = remember(shown.game.record.startFen, shown.snapshot.sanHistory) {
+        moveRows(shown.game.record.startFen, shown.snapshot.sanHistory)
+    }
+    val captured = remember(shown.snapshot.board) { capturedPieces(shown.snapshot.board) }
+
+    @Composable
+    fun playerRow(color: PieceColor) = PlayerRow(
+        isEngine = color != userColor,
+        taken = if (color == PieceColor.WHITE) captured.byWhite else captured.byBlack,
+        takenColor = color.other(),
+        thinking = shown.thinking && color != userColor,
+    )
+
+    @Composable
+    fun board(modifier: Modifier) = BoardArea(shown, userColor, bottom, onEvent, modifier)
+
+    @Composable
+    fun controls() = Controls(
+        shown = shown,
+        onUndo = { onEvent(GameUiEvent.Undo) },
+        onResign = onResign,
+        onNewGame = onNewGame,
+        onHome = onHome,
+    )
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                board(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    playerRow(bottom.other())
+                    MoveList(rows, vertical = true, modifier = Modifier.weight(1f).fillMaxWidth())
+                    playerRow(bottom)
+                    controls()
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                playerRow(bottom.other())
+                board(Modifier.weight(1f).fillMaxWidth())
+                playerRow(bottom)
+                MoveList(rows, vertical = false, modifier = Modifier.fillMaxWidth().height(40.dp))
+                controls()
+            }
+        }
+    }
+}
+
+private fun PieceColor.other() = if (this == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE
+
+/** The board, square, with the promotion picker over exactly its area (S04). */
+@Composable
+private fun BoardArea(
+    shown: Shown,
+    userColor: PieceColor,
+    orientation: PieceColor,
+    onEvent: (GameUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(minOf(maxWidth, maxHeight))) {
+            ChessBoard(
+                snapshot = shown.snapshot,
+                orientation = orientation,
+                selection = shown.selection,
+                highlights = BoardHighlights(targets = shown.targets),
+                enabled = !shown.thinking && !shown.finished && shown.promotion == null,
+                onSquareTap = { onEvent(GameUiEvent.SquareTapped(it)) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            shown.promotion?.let { choices ->
+                PromotionPicker(
+                    color = userColor,
+                    target = choices.first().uci.to,
+                    orientation = orientation,
+                    onPick = { onEvent(GameUiEvent.PromotionChosen(it)) },
+                    onDismiss = { onEvent(GameUiEvent.PromotionDismissed) },
+                )
+            }
+        }
+    }
+}
+
+/** Name, captured pieces and, for the engine, the thinking indicator (screens.md S03). */
+@Composable
+private fun PlayerRow(isEngine: Boolean, taken: List<PieceType>, takenColor: PieceColor, thinking: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(if (isEngine) R.string.game_player_engine else R.string.game_player_you),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        if (taken.isNotEmpty()) {
+            val names = taken.map { stringResource(it.nameRes()) }.joinToString()
+            val description = stringResource(R.string.cd_captured_pieces, names)
+            val colors = LocalBoardColors.current
+            Row(
+                modifier = Modifier.semantics { contentDescription = description },
+                horizontalArrangement = Arrangement.spacedBy((-6).dp),
+            ) {
+                taken.forEach { PieceGlyph(Piece(takenColor, it), cell = 20.dp, colors = colors, modifier = Modifier.clearAndSetSemantics { }) }
+            }
+        }
+        if (thinking) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.game_thinking),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp).clearAndSetSemantics { }, strokeWidth = 2.dp)
+                }
+            }
+        }
+    }
+}
+
+private fun PieceType.nameRes(): Int = when (this) {
+    PieceType.QUEEN -> R.string.piece_queen
+    PieceType.ROOK -> R.string.piece_rook
+    PieceType.BISHOP -> R.string.piece_bishop
+    PieceType.KNIGHT -> R.string.piece_knight
+    PieceType.PAWN -> R.string.piece_pawn
+    PieceType.KING -> error("a king is never captured")
+}
+
+/** Moves in SAN with move numbers, scrolled to the latest (AC-09). */
+@Composable
+private fun MoveList(rows: List<MoveRow>, vertical: Boolean, modifier: Modifier = Modifier) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(rows.size) {
+        if (rows.isNotEmpty()) listState.animateScrollToItem(rows.lastIndex)
+    }
+    val labels = rows.map { it.label() }
+    if (vertical) {
+        LazyColumn(modifier, state = listState) {
+            itemsIndexed(labels) { index, text -> MoveText(text, latest = index == labels.lastIndex) }
+        }
+    } else {
+        LazyRow(
+            modifier,
+            state = listState,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            itemsIndexed(labels) { index, text -> MoveText(text, latest = index == labels.lastIndex) }
+        }
+    }
+}
+
+@Composable
+private fun MoveText(text: String, latest: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (latest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun MoveRow.label(): String = when {
+    white != null && black != null -> stringResource(R.string.game_move_pair, number, white) + " " + black
+    white != null -> stringResource(R.string.game_move_pair, number, white)
+    else -> stringResource(R.string.game_move_black_first, number, black.orEmpty())
+}
+
+@Composable
+private fun Controls(
+    shown: Shown,
+    onUndo: () -> Unit,
+    onResign: () -> Unit,
+    onNewGame: () -> Unit,
+    onHome: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (shown.finished) {
+            Button(onClick = onNewGame, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.result_new_game)) }
+            OutlinedButton(onClick = onHome, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.result_home)) }
+        } else {
+            OutlinedButton(onClick = onUndo, enabled = shown.canUndo, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.game_undo))
+            }
+            OutlinedButton(onClick = onResign, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.game_resign)) }
+            Button(onClick = onNewGame, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.game_new)) }
+        }
+    }
+}
+
+/** One line of the move list: a move number with White's and Black's move (either may be absent). */
+internal data class MoveRow(val number: Int, val white: String?, val black: String?)
+
+/**
+ * Groups [san] into numbered rows. Numbering starts from the start FEN's side to move and move
+ * number (fields 2 and 6); this is list formatting, not a chess rule.
+ */
+internal fun moveRows(startFen: String, san: List<String>): List<MoveRow> {
+    val fields = startFen.split(' ')
+    val blackFirst = fields.getOrNull(1) == "b"
+    var number = fields.getOrNull(5)?.toIntOrNull() ?: 1
+    val rows = mutableListOf<MoveRow>()
+    var i = 0
+    if (blackFirst && san.isNotEmpty()) {
+        rows += MoveRow(number, null, san[0])
+        number++
+        i = 1
+    }
+    while (i < san.size) {
+        rows += MoveRow(number, san[i], san.getOrNull(i + 1))
+        number++
+        i += 2
+    }
+    return rows
+}
+
+// Three dots, drawn here because the icon library is not an approved dependency (architecture.md §11).
+private val MoreIcon: ImageVector by lazy {
+    ImageVector.Builder("More", 24.dp, 24.dp, 24f, 24f).apply {
+        path(fill = SolidColor(Color.Black)) {
+            for (centreY in listOf(6f, 12f, 18f)) {
+                moveTo(12f, centreY - 2f)
+                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = 4f)
+                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = -4f)
+                close()
+            }
+        }
+    }.build()
+}

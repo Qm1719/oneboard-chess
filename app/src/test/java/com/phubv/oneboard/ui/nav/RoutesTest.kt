@@ -21,7 +21,7 @@ class RoutesTest {
     @Test
     fun destinationsAreUnique() {
         val all = listOf(
-            Routes.HOME, Routes.NEW_GAME, Routes.GAME, Routes.PUZZLE, Routes.THEMES,
+            Routes.HOME, Routes.GAME, Routes.PUZZLE, Routes.THEMES,
             Routes.MUSIC, Routes.ONLINE, Routes.NOW_PLAYING, Routes.SETTINGS, Routes.ABOUT,
         )
         assertEquals(all.size, all.toSet().size)
