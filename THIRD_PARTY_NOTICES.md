@@ -22,7 +22,12 @@ by lichess.org under Creative Commons CC0 1.0. Columns and lines are unchanged e
 
 - Code: `engine/stockfish/src` (Stockfish, GPL-3.0; licence text in `engine/stockfish/Copying.txt`)
   is compiled into `liboneboard_engine.so` with the `nnue` feature. It evaluates positions at
-  levels 7 and 8. This is why the whole app is GPL-3.0-or-later.
+  levels 7 and 8. This is why the whole app is GPL-3.0-or-later. Copyright (C) 2004-2026 the
+  Stockfish developers; the contributors are listed in `engine/stockfish/AUTHORS` (copied unchanged
+  from the same Stockfish source tree).
+- Ported code: `engine/oppochess/src/engine/timeman.rs` is a Rust port of Stockfish's
+  `src/timeman.cpp` (time management for clock games, GPL-3.0-or-later). It is compiled into
+  `liboneboard_engine.so`, but the app's searches use a hard limit and never run it.
 - Networks: `app/src/main/assets/nnue/` holds Stockfish's two default networks, unchanged:
   `nn-c288c895ea92.nnue` (108,919,594 bytes, stored gzipped as `nn-c288c895ea92.nnue.gz` because
   GitHub refuses files over 100 MB) and `nn-37f18f62d772.nnue` (3,519,630 bytes). The SHA-256 of

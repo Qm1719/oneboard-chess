@@ -242,9 +242,9 @@
     <string name="about_title">About and credits</string>
     <string name="about_app_version">Version %1$s</string>
     <string name="about_licence">GPL-3.0-or-later</string>
-    <string name="about_view_licence">View licence</string>
+    <string name="about_copyright">Copyright © 2026 qm1719</string>
     <string name="about_source_code">Get the source code</string>
-    <!-- TODO before release: replace with the public repository URL (also used for the licence and notices links). -->
+    <!-- TODO before release: replace with the public repository URL (also used for the notices link). -->
     <string name="about_source_url" translatable="false">https://github.com/OWNER/REPO</string>
     <string name="about_engine_version">Engine: %1$s</string>
     <string name="about_engine_version_loading">Engine: reading version…</string>
@@ -270,6 +270,33 @@
     <string name="licence_cc_by_4" translatable="false">CC BY 4.0</string>
     <string name="licence_cc0_1" translatable="false">CC0 1.0</string>
     <string name="about_notices">Third-party notices</string>
+    <string name="about_other_credits">Sound and image credits</string>
+    <string name="about_tap_for_details">Tap for details</string>
+    <string name="about_close">Close</string>
+
+    <!-- S13 credit pop-ups: the full text first, one link at the end -->
+    <string name="about_licence_title">Licence</string>
+    <string name="about_licence_body">OneBoard Chess. Copyright © 2026 qm1719.\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\nThe app is under this licence because it contains Stockfish code, which is GPL-3.0-or-later.</string>
+    <string name="about_licence_link">Read the full licence</string>
+    <string name="about_source_title">Source code</string>
+    <string name="about_source_body">The complete source code of this app is available under the GPL-3.0-or-later: the Android app, the Rust engine (the engine, its Android bridge and the developer tools), the Stockfish sources it uses and the build scripts.\n\nAnyone who receives this app may get, change and share this source under the same licence.</string>
+    <string name="about_source_link">Open the repository</string>
+    <string name="about_stockfish_title">Stockfish</string>
+    <string name="about_stockfish_body">Levels 7 and 8 evaluate positions with Stockfish NNUE. Stockfish is Copyright © 2004–2026 the Stockfish developers and is free software under the GPL-3.0-or-later.\n\nIncluded: the Stockfish C++ evaluation code, and the engine\'s time-management code (timeman.rs), which is ported from Stockfish.\n\nNetworks: nn-c288c895ea92.nnue and nn-37f18f62d772.nnue, Stockfish\'s default networks, unchanged, released under CC0.</string>
+    <string name="about_stockfish_link">Visit Stockfish</string>
+    <string name="about_puzzles_title">Puzzles</string>
+    <string name="about_puzzles_body">The puzzles are 3,996 puzzles from the Lichess puzzle database (lichess.org), released under Creative Commons CC0 1.0. The puzzle lines are unchanged; only the DailyDate column was dropped.</string>
+    <string name="about_puzzles_link">Visit the Lichess database</string>
+    <string name="about_jamendo_title">Online songs</string>
+    <string name="about_jamendo_body">Online songs come from Jamendo and are used under the Jamendo API terms for non-commercial use. Every song shows its artist, \"Music from Jamendo\", its Creative Commons licence and a link to its Jamendo page. Songs are streamed and never saved.</string>
+    <string name="about_jamendo_link">Visit Jamendo</string>
+    <string name="about_radio_title">Radio stations</string>
+    <string name="about_radio_body">Radio stations come from the Radio Browser community database, used without a key. The streams belong to their stations; the app only plays them.</string>
+    <string name="about_radio_link">Visit Radio Browser</string>
+    <string name="about_other_body">Move sounds: the six sounds (move, capture, check, game end, puzzle correct, puzzle wrong) are own work for this app, made from sine waves and noise, and released under CC0 1.0.\n\nPieces: the board uses the Unicode chess symbols drawn with the device\'s own font. No piece images and no fonts are included.</string>
+    <string name="about_other_link">Read CC0 1.0</string>
+    <string name="about_notices_body">Libraries, all under the Apache License 2.0, which may be used in a GPL-3.0 app: AndroidX and Jetpack Compose, Material 3, Navigation, Room, Hilt (Dagger), Media3 (ExoPlayer), Kotlin coroutines, kotlinx.serialization, Retrofit, OkHttp and Coil.\n\nStockfish, the puzzles, the music and the sounds are listed under their own credits. The full list with versions is in THIRD_PARTY_NOTICES.md in the source code.</string>
+    <string name="about_notices_link">Open the notices</string>
 
     <!-- S14 State component -->
 

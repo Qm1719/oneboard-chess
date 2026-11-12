@@ -40,6 +40,19 @@ g++ (`OPPOCHESS_GXX` to override its path) and loads it with `libloading`.
 
 ## Licence
 
-Any build with `nnue` contains Stockfish code (GPL-3.0); `shakmaty` and
-`shakmaty-syzygy` are GPL-3.0-or-later. The app is GPL-3.0-or-later. Keep the
-notices in `stockfish/` intact.
+Copyright (C) 2026 qm1719. The engine (`oppochess`, `bridge`, `tools`) is free software under the
+GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later, full
+text in `../LICENSE`). It comes WITHOUT ANY WARRANTY.
+
+Engine source repository: TODO (link to follow).
+
+Parts that come from Stockfish (Copyright (C) 2004-2026 the Stockfish developers, GPL-3.0-or-later;
+contributors in `stockfish/AUTHORS`, licence text in `stockfish/Copying.txt`):
+
+- `stockfish/src`: Stockfish C++ sources (the same tree as the original engine), compiled only with
+  the `nnue` feature.
+- `oppochess/src/engine/timeman.rs`: ported from Stockfish's `src/timeman.cpp`. Always compiled;
+  the app's searches (hard limit) do not run it.
+
+`shakmaty` and `shakmaty-syzygy` (`syzygy` feature, PC only) are GPL-3.0-or-later. Keep the notices
+in `stockfish/` intact.
