@@ -53,6 +53,15 @@ it. The app shows the credits under "About and credits".
   320 kbps MP3 for the two Shane Ivers tracks and a 48 kHz WAV for Yoiyami's track). The music is
   not edited otherwise. The licence of each track was read on its source page on 2026-11-12.
 
+## Move sounds (T19)
+
+`app/src/main/res/raw/sfx_move.ogg`, `sfx_capture.ogg`, `sfx_check.ogg`, `sfx_game_end.ogg`,
+`sfx_puzzle_correct.ogg` and `sfx_puzzle_wrong.ogg` are own work for this project: short clicks and
+tones synthesized from sine waves and noise with a Python script (numpy, written with libsndfile as
+44.1 kHz mono Ogg Vorbis) on 2026-11-12. No third-party recording or sample is used. They are
+dedicated to the public domain under CC0 1.0 Universal,
+`https://creativecommons.org/publicdomain/zero/1.0/`.
+
 ## Online music: Jamendo and Radio Browser (T20)
 
 - Songs come from the Jamendo API (`https://developer.jamendo.com`), used under Jamendo's API terms of
