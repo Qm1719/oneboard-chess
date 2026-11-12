@@ -43,6 +43,14 @@ class FakeChessEngine : ChessEngine {
     private val _capabilities = MutableStateFlow(EngineCapabilities(StrongEval.NOT_PREPARED))
     override val capabilities: StateFlow<EngineCapabilities> = _capabilities
 
+    /** Result of `version()`. */
+    var versionResult: Result<String, AppError> = Result.Ok("fake-engine 1.0")
+
+    private val _lastSearchMs = MutableStateFlow<Long?>(null)
+    override val lastSearchMs: StateFlow<Long?> = _lastSearchMs
+
+    override suspend fun version(): Result<String, AppError> = versionResult
+
     fun givenSnapshot(record: GameRecord, snapshot: PositionSnapshot) {
         snapshots[record] = Result.Ok(snapshot)
     }

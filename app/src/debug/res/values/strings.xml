@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_title">Debug (debug builds only)</string>
+    <string name="debug_load_position">Load test position</string>
+    <string name="debug_inject_invalid">Inject invalid position</string>
+    <string name="debug_inject_invalid_hint">Starts a game from a broken FEN; the game screen should show the engine error state.</string>
+    <string name="debug_overlay">Search-time overlay</string>
+    <string name="debug_overlay_value">Last search: %1$d ms</string>
+    <string name="debug_overlay_none">Last search: none yet</string>
+    <string name="debug_position_castling">Castling, both sides</string>
+    <string name="debug_position_en_passant">En passant</string>
+    <string name="debug_position_promotion">Promotion</string>
+    <string name="debug_position_mate_in_one">Mate in one</string>
+    <string name="debug_position_stalemate_in_one">Stalemate in one</string>
+    <string name="debug_position_clock_99">Halfmove clock at 99</string>
+    <string name="debug_position_bare_kings">Bare kings</string>
+    <string name="debug_failed">Could not start the game.</string>
+</resources>
