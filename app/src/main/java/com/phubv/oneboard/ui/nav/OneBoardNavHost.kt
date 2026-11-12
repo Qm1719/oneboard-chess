@@ -17,14 +17,15 @@ import com.phubv.oneboard.ui.game.GameRoute
 import com.phubv.oneboard.ui.home.HomeRoute
 import com.phubv.oneboard.ui.music.MusicRoute
 import com.phubv.oneboard.ui.music.NowPlayingRoute
+import com.phubv.oneboard.ui.settings.AboutRoute
+import com.phubv.oneboard.ui.settings.SettingsRoute
 
 /**
  * Nav graph for S01–S13. Only Home is real; every other route shows a [PlaceholderScreen] that the
  * task owning that screen replaces. System Back pops to the previous destination, which is Home
  * for every first-level screen (AC-01).
  *
- * @param homeFooter extra content under the Home tiles; MainActivity uses it for the temporary
- *   T05 engine check in debug builds.
+ * @param homeFooter extra content under the Home tiles (nothing uses it since the T05 button went in T21).
  */
 @Composable
 fun OneBoardNavHost(
@@ -80,10 +81,14 @@ fun OneBoardNavHost(
             NowPlayingRoute(onBack = back)
         }
         composable(Routes.SETTINGS) {
-            PlaceholderScreen(stringResource(R.string.settings_title), back)
+            SettingsRoute(
+                onBack = back,
+                onAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenGame = { navController.navigate(Routes.game(resume = true)) },
+            )
         }
         composable(Routes.ABOUT) {
-            PlaceholderScreen(stringResource(R.string.about_title), back)
+            AboutRoute(onBack = back)
         }
     }
 }

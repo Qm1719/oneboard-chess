@@ -6,6 +6,7 @@
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_retry">Retry</string>
+    <string name="common_done">Done</string>
     <string name="common_more">More options</string>
     <!-- Placeholder screens (T08); each is removed when the task that builds the screen replaces it -->
     <string name="placeholder_body">This screen is built in a later task.</string>
@@ -150,14 +151,35 @@
 
     <!-- S12 Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_move_sounds">Move sounds</string>
+    <string name="settings_show_legal">Show legal moves</string>
+    <string name="settings_default_level">Default level</string>
+    <string name="settings_about">About and credits</string>
 
     <!-- S13 About and credits -->
     <string name="about_title">About and credits</string>
+    <string name="about_app_version">Version %1$s</string>
+    <string name="about_licence">GPL-3.0-or-later</string>
+    <string name="about_view_licence">View licence</string>
+    <string name="about_source_code">Get the source code</string>
+    <!-- TODO before release: replace with the public repository URL (also used for the licence and notices links). -->
+    <string name="about_source_url" translatable="false">https://github.com/OWNER/REPO</string>
+    <string name="about_engine_version">Engine: %1$s</string>
+    <string name="about_engine_version_loading">Engine: reading version…</string>
+    <string name="about_engine_unavailable">Engine: not available on this device</string>
+    <string name="about_nnue_status">NNUE: %1$s</string>
+    <string name="about_nnue_loaded">loaded</string>
+    <string name="about_nnue_not_set_up">not set up</string>
+    <string name="about_nnue_unavailable">unavailable</string>
+    <string name="about_stockfish_credit">Engine evaluation: Stockfish NNUE, GPL-3.0</string>
+    <string name="about_selftest_run">Run engine self-test</string>
+    <string name="about_selftest_running">Running self-test…</string>
+    <string name="about_selftest_pass">Pass · %1$d ms</string>
+    <string name="about_selftest_fail">Engine self-test failed.</string>
+    <string name="about_selftest_fail_reason">%1$s</string>
+    <string name="about_puzzles_credit">Puzzles: Lichess puzzle database, CC0</string>
+    <string name="about_notices">Third-party notices</string>
 
     <!-- S14 State component -->
 
-    <!-- Temporary T05 engine check (debug builds only; replaced by the T21 self-test) -->
-    <string name="debug_engine_check">Engine check</string>
-    <string name="debug_engine_result">%1$s\nperft(start, 3) = %2$,d</string>
-    <string name="debug_engine_unavailable">Engine unavailable</string>
 </resources>

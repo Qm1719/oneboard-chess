@@ -57,6 +57,7 @@ import com.phubv.oneboard.domain.model.PieceType
 import com.phubv.oneboard.domain.model.PositionSnapshot
 import com.phubv.oneboard.domain.model.Square
 import com.phubv.oneboard.domain.model.UserColor
+import com.phubv.oneboard.domain.repo.Settings
 import com.phubv.oneboard.domain.usecase.game.capturedPieces
 import com.phubv.oneboard.ui.board.BoardHighlights
 import com.phubv.oneboard.ui.board.ChessBoard
@@ -66,6 +67,8 @@ import com.phubv.oneboard.ui.common.OneBoardTopBar
 import com.phubv.oneboard.ui.common.Skeleton
 import com.phubv.oneboard.ui.common.StateKind
 import com.phubv.oneboard.ui.common.StateMessage
+import com.phubv.oneboard.ui.settings.DebugMenus
+import com.phubv.oneboard.ui.settings.SettingsViewModel
 import com.phubv.oneboard.ui.theme.LocalBoardColors
 
 /**
@@ -78,8 +81,10 @@ fun GameRoute(
     onBack: () -> Unit,
     onHome: () -> Unit,
     viewModel: GameViewModel = hiltViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     // Survives rotation, so a recreated screen does not reload (and cancel) the running game.
     var resumeRequested by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(resume) {
@@ -94,6 +99,8 @@ fun GameRoute(
         onBack = onBack,
         onHome = onHome,
         startWithSheet = !resume,
+        showLegalMoves = settings.showLegalMoves,
+        defaultLevel = settings.defaultLevel,
     )
 }
 
@@ -104,6 +111,8 @@ fun GameScreen(
     onBack: () -> Unit,
     onHome: () -> Unit,
     startWithSheet: Boolean,
+    showLegalMoves: Boolean = true,
+    defaultLevel: Int = Settings.DEFAULT_LEVEL,
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(startWithSheet) }
     var flipped by rememberSaveable { mutableStateOf(false) }
@@ -132,10 +141,12 @@ fun GameScreen(
         },
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
+            DebugMenus.instance?.Overlay(Modifier.align(Alignment.TopEnd))
             when {
                 shown != null -> GameContent(
                     shown = shown,
                     flipped = flipped,
+                    showLegalMoves = showLegalMoves,
                     onEvent = onEvent,
                     onNewGame = { sheetOpen = true },
                     onResign = { confirmResign = true },
@@ -165,6 +176,7 @@ fun GameScreen(
     if (sheetOpen) {
         NewGameSheet(
             replacesGame = state is GameUiState.Playing || state is GameUiState.Promotion,
+            defaultLevel = defaultLevel,
             onStart = { color, level ->
                 sheetOpen = false
                 flipped = false
@@ -274,6 +286,7 @@ private fun AppError.messageRes(): Int = when (this) {
 private fun GameContent(
     shown: Shown,
     flipped: Boolean,
+    showLegalMoves: Boolean,
     onEvent: (GameUiEvent) -> Unit,
     onNewGame: () -> Unit,
     onResign: () -> Unit,
@@ -295,7 +308,7 @@ private fun GameContent(
     )
 
     @Composable
-    fun board(modifier: Modifier) = BoardArea(shown, userColor, bottom, onEvent, modifier)
+    fun board(modifier: Modifier) = BoardArea(shown, userColor, bottom, showLegalMoves, onEvent, modifier)
 
     @Composable
     fun controls() = Controls(
@@ -337,6 +350,7 @@ private fun BoardArea(
     shown: Shown,
     userColor: PieceColor,
     orientation: PieceColor,
+    showLegalMoves: Boolean,
     onEvent: (GameUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -346,7 +360,8 @@ private fun BoardArea(
                 snapshot = shown.snapshot,
                 orientation = orientation,
                 selection = shown.selection,
-                highlights = BoardHighlights(targets = shown.targets),
+                // "Show legal moves" off hides the dots; the move itself still works (screens.md S03).
+                highlights = BoardHighlights(targets = if (showLegalMoves) shown.targets else emptySet()),
                 enabled = !shown.thinking && !shown.finished && shown.promotion == null,
                 onSquareTap = { onEvent(GameUiEvent.SquareTapped(it)) },
                 modifier = Modifier.fillMaxSize(),

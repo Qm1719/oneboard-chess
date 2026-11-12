@@ -32,12 +32,6 @@ import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.EngineLevel
 import com.phubv.oneboard.domain.usecase.game.ColorChoice
 
-/**
- * Level the slider starts on. `SettingsRepository` (T21) will supply the real default
- * (`defaultLevel = 3` in api.md §5); until then the same value is used here.
- */
-internal const val DEFAULT_LEVEL = 3
-
 @StringRes
 internal fun levelNameRes(level: Int): Int = when (level) {
     1 -> R.string.level_1_name
@@ -62,16 +56,18 @@ private fun ColorChoice.labelRes(): Int = when (this) {
  * S02: colour (White, Black, Random), level 1–8 with its name, and Start (AC-02).
  *
  * @param replacesGame an unfinished game exists and Start will end it: a line says so.
+ * @param defaultLevel where the slider starts: the "Default level" setting (AC-02).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewGameSheet(
     replacesGame: Boolean,
+    defaultLevel: Int,
     onStart: (ColorChoice, Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var color by rememberSaveable { mutableStateOf(ColorChoice.WHITE) }
-    var level by rememberSaveable { mutableFloatStateOf(DEFAULT_LEVEL.toFloat()) }
+    var level by rememberSaveable(defaultLevel) { mutableFloatStateOf(defaultLevel.toFloat()) }
     val levelNumber = level.toInt().coerceIn(EngineLevel.MIN, EngineLevel.MAX)
     val levelLabel = stringResource(R.string.newgame_level, levelNumber, stringResource(levelNameRes(levelNumber)))
 

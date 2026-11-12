@@ -44,6 +44,12 @@ class NativeChessEngine @Inject constructor(
     private val _capabilities = MutableStateFlow(EngineCapabilities(StrongEval.NOT_PREPARED))
     override val capabilities: StateFlow<EngineCapabilities> = _capabilities.asStateFlow()
 
+    private val _lastSearchMs = MutableStateFlow<Long?>(null)
+    override val lastSearchMs: StateFlow<Long?> = _lastSearchMs.asStateFlow()
+
+    override suspend fun version(): Result<String, AppError> =
+        withContext(Dispatchers.Default) { native { NativeBridge.nativeVersion() } }
+
     override suspend fun snapshot(record: GameRecord): Result<PositionSnapshot, AppError> =
         withContext(Dispatchers.Default) {
             native { NativeBridge.nativeSnapshot(record.startFen, record.movesUci()) }
@@ -67,10 +73,12 @@ class NativeChessEngine @Inject constructor(
         coroutineScope {
             val stopRequestedAt = AtomicLong(0)
             val running = async(engineDispatcher.dispatcher) {
+                val startedAt = System.nanoTime()
                 val response = native {
                     NativeBridge.nativeBestMove(record.startFen, record.movesUci(), level.level, searchId)
                 }
                 logSearchEnd(searchId, level, response, stopRequestedAt.get())
+                if (stopRequestedAt.get() == 0L) _lastSearchMs.value = (System.nanoTime() - startedAt) / 1_000_000
                 response.then(SnapshotParser::parseBestMove)
             }
             try {

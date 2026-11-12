@@ -22,4 +22,10 @@ interface ChessEngine {
     suspend fun prepareStrongEval(): Result<Unit, AppError>
 
     val capabilities: StateFlow<EngineCapabilities>
+
+    /** The engine's version line (`nativeVersion`), shown on About (S13, AC-33). */
+    suspend fun version(): Result<String, AppError>
+
+    /** How long the last finished search took, in ms; null before the first one. Read by the debug overlay (T21). */
+    val lastSearchMs: StateFlow<Long?>
 }
