@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -105,13 +106,13 @@ private fun MiniPlayer(
             }
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp))
             Row(
-                modifier = Modifier.fillMaxWidth().height(62.dp).padding(start = 12.dp, end = 4.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxSize()
+                        .heightIn(min = 62.dp)
                         .clickable(onClick = onOpen)
                         .semantics(mergeDescendants = true) { contentDescription = openDescription },
                     verticalAlignment = Alignment.CenterVertically,

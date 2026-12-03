@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,7 +44,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -346,6 +349,20 @@ private fun GameContent(
     }
     val captured = remember(shown.snapshot.board) { capturedPieces(shown.snapshot.board) }
 
+    // TalkBack: announce each move played (AC-31). Only when the list grows, so resuming a game,
+    // Undo and the first frame stay silent.
+    val sanCount = shown.snapshot.sanHistory.size
+    val lastSan = shown.snapshot.sanHistory.lastOrNull()
+    val moverIsUser = (if (shown.snapshot.whiteToMove) PieceColor.BLACK else PieceColor.WHITE) == userColor
+    val mover = stringResource(if (moverIsUser) R.string.game_player_you else R.string.game_player_engine)
+    val announcement = lastSan?.let { stringResource(R.string.cd_move_played, mover, it) }.orEmpty()
+    var previousCount by remember { mutableIntStateOf(sanCount) }
+    var announce by remember { mutableStateOf("") }
+    LaunchedEffect(sanCount) {
+        announce = if (sanCount > previousCount) announcement else ""
+        previousCount = sanCount
+    }
+
     @Composable
     fun playerRow(color: PieceColor) = PlayerRow(
         isEngine = color != userColor,
@@ -372,7 +389,7 @@ private fun GameContent(
                 board(Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     playerRow(bottom.other())
-                    MoveList(rows, vertical = true, modifier = Modifier.weight(1f).fillMaxWidth())
+                    MoveList(rows, announce, vertical = true, modifier = Modifier.weight(1f).fillMaxWidth())
                     playerRow(bottom)
                     controls()
                 }
@@ -382,7 +399,7 @@ private fun GameContent(
                 playerRow(bottom.other())
                 board(Modifier.weight(1f).fillMaxWidth())
                 playerRow(bottom)
-                MoveList(rows, vertical = false, modifier = Modifier.fillMaxWidth().height(40.dp))
+                MoveList(rows, announce, vertical = false, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp))
                 controls()
             }
         }
@@ -430,7 +447,7 @@ private fun BoardArea(
 @Composable
 private fun PlayerRow(isEngine: Boolean, taken: List<PieceType>, takenColor: PieceColor, thinking: Boolean) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(40.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -475,19 +492,24 @@ private fun PieceType.nameRes(): Int = when (this) {
 
 /** Moves in SAN with move numbers, scrolled to the latest (AC-09). */
 @Composable
-private fun MoveList(rows: List<MoveRow>, vertical: Boolean, modifier: Modifier = Modifier) {
+private fun MoveList(rows: List<MoveRow>, announcement: String, vertical: Boolean, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(rows.size) {
         if (rows.isNotEmpty()) listState.animateScrollToItem(rows.lastIndex)
     }
     val labels = rows.map { it.label() }
+    // Polite live region: TalkBack reads the new text once, without moving focus.
+    val live = modifier.semantics {
+        liveRegion = LiveRegionMode.Polite
+        if (announcement.isNotEmpty()) contentDescription = announcement
+    }
     if (vertical) {
-        LazyColumn(modifier, state = listState) {
+        LazyColumn(live, state = listState) {
             itemsIndexed(labels) { index, text -> MoveText(text, latest = index == labels.lastIndex) }
         }
     } else {
         LazyRow(
-            modifier,
+            live,
             state = listState,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
