@@ -10,10 +10,21 @@ or (at your option) any later version (GPL-3.0-or-later, full text in `LICENSE`)
 WITHOUT ANY WARRANTY. The app contains Stockfish code (GPL-3.0-or-later, the Stockfish developers);
 see `THIRD_PARTY_NOTICES.md`.
 
+Levels 1–6 use the engine's own evaluation. Levels 7–8 use Stockfish's NNUE networks (112 MB, shipped
+inside the APK and copied to app storage the first time a level-7 or level-8 game starts). That is
+why the whole app is GPL-3.0-or-later and why the APK is about 100 MB (`docs/test/size-report.md`).
+
 ## Requirements
 
-- WSL (bash or zsh), JDK 17 or newer, Android SDK with platform 37
-- Rust is not needed to build the app (the engine libraries are committed from T05 on)
+Two ways to build. Most people need only the first.
+
+| | Needs | Builds |
+|-|-|-|
+| **Without Rust** (normal) | WSL (bash or zsh), JDK 17 or newer, Android SDK with platform 37 | The app, using the committed `liboneboard_engine.so` files |
+| **With Rust** (only after changing `engine/`) | the above, plus Rust stable, `cargo-ndk`, Android NDK r28 or newer | The two `.so` files, then the app |
+
+Gradle never calls Cargo unless you pass `-PbuildEngine=true`, so a clean clone builds with no Rust
+installed.
 
 ## Setup
 
@@ -30,10 +41,13 @@ The Jamendo `client_id` is read through `BuildConfig.JAMENDO_CLIENT_ID` and is n
 ## Commands
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk (install this one)
+./gradlew assembleRelease        # app-release-unsigned.apk: no signing config in the project
 ./gradlew testDebugUnitTest
 ./gradlew lintDebug
 ```
+
+Sizes of the APKs and of each library against the limits: `docs/test/size-report.md`.
 
 ## Engine (native library)
 
@@ -58,6 +72,35 @@ cd engine && cargo test                   # engine and bridge host tests
 ```
 
 The script finds the NDK through `ANDROID_NDK_HOME`, or the newest `ndk/*` under `sdk.dir`.
+It builds with the `nnue` feature (Stockfish C++ code), so it also needs the NDK's clang. After a
+rebuild, commit the two `.so` files and `engine/BUILD_INFO.txt` together; `sha256sum
+app/src/main/jniLibs/*/liboneboard_engine.so` must match the checksums in that file.
+
+Engine tests on the PC (no phone needed):
+
+```bash
+cd engine
+cargo test                    # fast, no C++
+cargo test --features nnue    # builds the Stockfish code; needs the two networks, see engine/README.md
+```
+
+## Puzzles file
+
+`app/src/main/assets/puzzles/puzzles_v1.csv` (3,996 puzzles from the Lichess database, CC0) and its
+`manifest.json` are committed; the app never downloads puzzles. To rebuild them you need `curl`,
+`zstd`, Python 3 and Rust; the full command list is in `tools/puzzles/README.md`. The check that
+every shipped puzzle replays on the engine is `cd engine && cargo test -p tools`.
+
+## Online music (optional)
+
+Without a `JAMENDO_CLIENT_ID` the app still builds: the Songs tab then says online songs are not
+set up, and Radio works. Songs and radio stations are streamed only, never saved.
+
+## Licences
+
+`LICENSE` is the GPL-3.0 text. `THIRD_PARTY_NOTICES.md` lists Stockfish and its networks, the
+puzzles, the music and sounds, and every library with its licence. The same credits are in the
+app under Settings → About and credits.
 
 ## Docs
 

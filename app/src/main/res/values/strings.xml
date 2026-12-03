@@ -59,6 +59,7 @@
     <string name="game_resign_confirm_yes">Resign</string>
     <string name="game_move_black_first">%1$d… %2$s</string>
     <string name="game_move_pair">%1$d. %2$s</string>
+    <string name="cd_move_played">%1$s played %2$s</string>
     <string name="cd_captured_pieces">Captured: %1$s</string>
     <string name="error_engine_failed">The chess engine stopped working.</string>
     <string name="error_engine_unavailable">The chess engine could not be loaded on this device.</string>

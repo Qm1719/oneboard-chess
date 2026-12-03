@@ -1,7 +1,9 @@
 # Third-party notices — OneBoard Chess
 
-The app is GPL-3.0-or-later (see `LICENSE`). This file lists third-party material and its licence.
-T25 completes it (libraries, Stockfish and network files, puzzles, music, sounds).
+The app is GPL-3.0-or-later (see `LICENSE`). This file lists every third-party item that is in the
+repository or in the APK, with its licence: the chess symbols, the puzzle data, Stockfish and its
+networks, the music, the sounds, the online services and every library. It was completed and
+checked in T25 on 2026-11-12; the size of each part is in `docs/test/size-report.md`.
 
 ## Chess piece symbols (T09)
 
@@ -34,10 +36,13 @@ by lichess.org under Creative Commons CC0 1.0. Columns and lines are unchanged e
   each file is in `nnue.json`, and its first 12 hex digits are the file name, as Stockfish names
   its networks. Source: the Stockfish test server (`https://tests.stockfishchess.org/api/nn/<name>`),
   archived at `https://github.com/official-stockfish/networks`.
-- Network licence: Debian's packaging of Stockfish 17 records the networks from
-  `official-stockfish/networks` as CC0 (`https://sources.debian.org/src/stockfish/17-1/debian/copyright`).
-  CC0 and GPL-3.0 are both compatible with this GPL-3.0-or-later app, so shipping is allowed either
-  way. T25 confirms this against the networks repository itself.
+- Network licence: CC0 1.0. Checked in T25 on the networks repository itself
+  (`https://github.com/official-stockfish/networks`): its README says "All networks in this
+  repository were uploaded by the authors under the CC0 license" and the repository has a
+  `LICENSE` file shown as CC0-1.0. Debian's packaging of Stockfish 17 records the same
+  (`https://sources.debian.org/src/stockfish/17-1/debian/copyright`). CC0 is compatible with this
+  GPL-3.0-or-later app. The two files are the default networks of the Stockfish source tree in
+  `engine/stockfish/`, not retrained or edited.
 
 ## Included music (T18)
 
@@ -79,13 +84,61 @@ dedicated to the public domain under CC0 1.0 Universal,
   stations; the app only plays them.
 - The Jamendo `client_id` is not in the repository: it is read from `local.properties` at build time.
 
-## Libraries added in T20
+## Libraries in the APK (T25)
 
-| Library | Version | Licence |
+The licence of every artifact on the release runtime classpath was read from its published POM
+(`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`): 187 resolved artifacts.
+184 declare Apache-2.0 in their POM. The other three (`guava`, `failureaccess`,
+`listenablefuture`, all from Guava) declare no licence in their own POM; Guava is Apache-2.0
+(`https://github.com/google/guava/blob/master/LICENSE`), so **all 187 are Apache-2.0**.
+Apache-2.0 is compatible with GPL-3.0-or-later (one way: the combined app is GPL-3.0-or-later).
+The versions below are the ones in `gradle/libs.versions.toml`.
+
+| Library (direct dependency) | Version | Licence | Used for |
+|-|-|-|-|
+| AndroidX Core KTX, Lifecycle Runtime KTX, Activity Compose, Navigation Compose | 1.19.1, 2.11.0, 1.13.0, 2.10.2 | Apache-2.0 | App shell, navigation |
+| Jetpack Compose (BOM 2026.09.00: `ui`, `ui-graphics`, `ui-tooling-preview`, Material 3) | BOM 2026.09.00 | Apache-2.0 | UI |
+| Hilt (`hilt-android`) and `hilt-navigation-compose` (Google, AndroidX) | 2.60.1, 1.4.0 | Apache-2.0 | Dependency injection |
+| Room (`room-runtime`) | 2.8.5 | Apache-2.0 | Local database |
+| Media3 (`media3-exoplayer`, `media3-session`) | 1.11.1 | Apache-2.0 | Music playback and notification |
+| Retrofit and `converter-kotlinx-serialization` (Square) | 3.0.0 | Apache-2.0 | Online music requests |
+| OkHttp (Square) | 5.5.1 | Apache-2.0 | HTTP client |
+| kotlinx.serialization JSON (JetBrains) | 1.9.0 | Apache-2.0 | JSON parsing |
+| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.3.0 | Apache-2.0 | Artwork and station icons |
+
+Build-time only, not in the APK: KSP and the Hilt and Room compilers (Apache-2.0), the Kotlin Compose
+and serialization compiler plugins (Apache-2.0), the Android Gradle plugin (Apache-2.0).
+Debug builds only: `ui-tooling` (Apache-2.0).
+Unit tests only: JUnit 4.13.2 (EPL-1.0) and `kotlinx-coroutines-test` 1.9.0 (Apache-2.0). JUnit is
+never linked into the app or the APK, so its licence does not affect the app's licence.
+
+## Libraries in `liboneboard_engine.so` (T25)
+
+Rust crates linked into the library for Android (`cargo tree -p oneboard_engine --features nnue
+--target aarch64-linux-android`, 2026-11-12), 34 packages in all. Cargo.lock is in `engine/`.
+
+| Crate | Version | Licence |
 |-|-|-|
-| Retrofit and `converter-kotlinx-serialization` (Square) | 3.0.0 | Apache-2.0 |
-| OkHttp (Square) | 5.5.1 | Apache-2.0 |
-| kotlinx.serialization (JetBrains) | 1.9.0 | Apache-2.0 |
-| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.3.0 | Apache-2.0 |
+| `oneboard_engine` (bridge), `oppochess` (engine) | 0.1.0 | GPL-3.0-or-later (this project) |
+| `jni` and its `jni-sys`, `jni-macros`, `jni-sys-macros`, `simd_cesu8`, `simdutf8`, `combine`, `bytes`, `memchr`, `log`, `cfg-if`, `thiserror`, `thiserror-impl` | 0.22.4 and dependencies | MIT or Apache-2.0 (`combine`, `bytes`: MIT; `memchr`: Unlicense or MIT) |
+| `rand`, `rand_core`, `rand_chacha`, `ppv-lite86`, `getrandom`, `libc`, `zerocopy` | 0.8.6 (rand) | MIT or Apache-2.0 (`zerocopy`: BSD-2-Clause or Apache-2.0 or MIT) |
+| `cc`, `find-msvc-tools`, `shlex`, `walkdir`, `same-file` (build time) | 1.2.65 (cc) | MIT or Apache-2.0 (`walkdir`, `same-file`: Unlicense or MIT) |
+| `proc-macro2`, `quote`, `syn` (2.x and 3.x), `unicode-ident`, `rustc_version`, `semver` (build time) | | MIT or Apache-2.0 (`unicode-ident`: also Unicode-3.0, a permissive licence) |
 
-Apache-2.0 is compatible with GPL-3.0 (one-way); T25 re-checks every dependency.
+Not in the phone build: `rusqlite`, `shakmaty`, `shakmaty-syzygy` and `libloading` (optional or
+Windows-only features that are off). The C++ code is Stockfish (see above); the C++ runtime is
+linked statically from the Android NDK (LLVM `libc++`, Apache-2.0 with LLVM exceptions).
+
+## Tools that are not shipped
+
+Rust, `cargo-ndk`, the Android NDK, Python 3 (standard library only) and `zstd` build the engine
+and the puzzle file on the developer's machine. None of them is part of the repository's code or
+the APK.
+
+## Licence check result (AC-38, NFR-L2)
+
+No dependency in the APK or in the native library has a licence that is incompatible with
+GPL-3.0-or-later: the licences found are Apache-2.0, MIT, BSD-2-Clause, Unlicense, Unicode-3.0 and
+CC0-1.0 (networks, one music track, puzzles, sounds), CC BY 4.0 (two music tracks) and GPL-3.0
+(Stockfish). Jamendo songs are streamed under their own Creative Commons licences and are not part of
+the repository or the APK. The Spotify App Remote library (proprietary) is not used.
