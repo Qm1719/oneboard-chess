@@ -37,11 +37,9 @@ import com.phubv.oneboard.domain.model.PlayerState
 import com.phubv.oneboard.domain.usecase.music.ControlPlaybackUseCase
 import com.phubv.oneboard.domain.usecase.music.ObservePlaybackStateUseCase
 import com.phubv.oneboard.ui.music.ArtPlaceholder
-import com.phubv.oneboard.ui.music.PauseIcon
-import com.phubv.oneboard.ui.music.PlayIcon
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 @HiltViewModel
 class MiniPlayerViewModel @Inject constructor(
@@ -50,6 +48,8 @@ class MiniPlayerViewModel @Inject constructor(
 ) : ViewModel() {
     val state: StateFlow<PlayerState> = observePlayback.state
     fun togglePlayPause() = control.togglePlayPause()
+    fun next() = control.next()
+    fun previous() = control.previous()
 }
 
 /**
@@ -80,6 +80,8 @@ fun MiniPlayerHost(
                 artist = track.artist ?: stringResource(R.string.unknown_artist),
                 onOpen = onOpenNowPlaying,
                 onPlayPause = viewModel::togglePlayPause,
+                onNext = viewModel::next,
+                onPrevious = viewModel::previous,
             )
         }
     }
@@ -92,6 +94,8 @@ private fun MiniPlayer(
     artist: String,
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
 ) {
     val openDescription = stringResource(R.string.cd_mini_player, title)
     Surface(
@@ -119,7 +123,7 @@ private fun MiniPlayer(
                 ) {
                     ArtPlaceholder(Modifier.size(40.dp))
                     Column(Modifier.padding(start = 12.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        ScrollingText(title, style = MaterialTheme.typography.titleSmall)
                         Text(
                             artist,
                             style = MaterialTheme.typography.bodySmall,
@@ -129,11 +133,18 @@ private fun MiniPlayer(
                         )
                     }
                 }
+                // Previous and next change the song (or station) from any screen, as on Now Playing.
+                IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
+                    Icon(PreviousIcon, contentDescription = stringResource(R.string.player_previous))
+                }
                 IconButton(onClick = onPlayPause, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = if (state.isPlaying) PauseIcon else PlayIcon,
                         contentDescription = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
                     )
+                }
+                IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
+                    Icon(NextIcon, contentDescription = stringResource(R.string.player_next))
                 }
             }
         }

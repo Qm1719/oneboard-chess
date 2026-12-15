@@ -3,6 +3,7 @@ package com.phubv.oneboard.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 
 /**
@@ -16,7 +17,6 @@ data class BoardColors(
     val dark: Color,
     val lastMove: Color,
     val selected: Color,
-    val target: Color,
     val check: Color,
     val hint: Color,
     val whitePieceFill: Color,
@@ -32,13 +32,30 @@ data class BoardColors(
             PieceLightOutline
         }
 
+    /**
+     * Ink for the shape marks drawn on a square (move-target dots and rings, the last-move outline,
+     * the check corners). [background] is the square with its tints already applied, so the mark
+     * reaches at least 3:1 against what is really under it (WCAG UI graphics; BoardColorsTest).
+     */
+    fun markInk(background: Color): Color = labelInk(background).copy(alpha = MARK_ALPHA)
+
+    /** The square under the marks: [base] with the last-move, selected and hint tints laid over it. */
+    fun tinted(base: Color, isLastMove: Boolean, isSelected: Boolean, isHint: Boolean): Color {
+        var c = base
+        if (isLastMove) c = lastMove.compositeOver(c)
+        if (isSelected) c = selected.compositeOver(c)
+        if (isHint) c = hint.compositeOver(c)
+        return c
+    }
+
     companion object {
+        private const val MARK_ALPHA = 0.8f
+
         fun from(scheme: ColorScheme, darkTheme: Boolean): BoardColors = BoardColors(
             light = if (darkTheme) BoardLightDark else BoardLightLight,
             dark = if (darkTheme) BoardDarkDark else BoardDarkLight,
             lastMove = scheme.primary.copy(alpha = 0.35f),
             selected = scheme.primary.copy(alpha = 0.55f),
-            target = scheme.onSurface.copy(alpha = 0.30f),
             check = scheme.error.copy(alpha = 0.60f),
             hint = scheme.tertiaryContainer.copy(alpha = 0.70f),
             whitePieceFill = PieceWhiteFill,

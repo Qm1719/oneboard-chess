@@ -18,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +28,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +53,12 @@ import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.AppError
 import com.phubv.oneboard.domain.model.RadioStation
 import com.phubv.oneboard.domain.model.Track
+import com.phubv.oneboard.ui.common.CheckIcon
+import com.phubv.oneboard.ui.common.ScrollingText
 import com.phubv.oneboard.ui.common.StateKind
 import com.phubv.oneboard.ui.common.StateMessage
 
-/** The tag chips of screens.md S11: Radio Browser tag, then its label. */
+/** The tag chips of screens.md S11: Radio Browser tag (also the Jamendo search word), then its label. */
 private val RadioTags = listOf(
     "lofi" to R.string.radio_tag_lofi,
     "classical" to R.string.radio_tag_classical,
@@ -67,6 +72,7 @@ private val RadioTags = listOf(
 @Composable
 fun OnlineRoute(onPlaybackStarted: () -> Unit, viewModel: OnlineViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onEvent(OnlineEvent.Opened) }
     OnlineTab(state = state, onEvent = viewModel::onEvent, onPlaybackStarted = onPlaybackStarted)
 }
 
@@ -90,9 +96,14 @@ fun OnlineTab(state: OnlineUiState, onEvent: (OnlineEvent) -> Unit, onPlaybackSt
         if (segment == 0) {
             SongsPanel(
                 state = state.songs,
+                selectedTag = state.selectedSongTag,
                 query = songQuery,
                 onQueryChange = { songQuery = it },
                 onSearch = { submit(focus, songQuery) { onEvent(OnlineEvent.SearchSongs(songQuery)) } },
+                onTag = {
+                    songQuery = ""
+                    onEvent(OnlineEvent.ChooseSongTag(it))
+                },
                 onRetry = { onEvent(OnlineEvent.RetrySongs) },
                 onPlay = {
                     onEvent(OnlineEvent.PlaySong(it))
@@ -155,15 +166,18 @@ private fun SearchField(
 @Composable
 private fun SongsPanel(
     state: SongsState,
+    selectedTag: String?,
     query: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onTag: (String) -> Unit,
     onRetry: () -> Unit,
     onPlay: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         // Without a key there is nothing to search: the field would only invite a dead end.
         if (state != SongsState.NotSetUp) {
+            TagChips(selectedTag, onTag)
             SearchField(query, stringResource(R.string.online_songs_hint), onQueryChange, onSearch)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -191,7 +205,6 @@ private fun SongsPanel(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RadioPanel(
     state: RadioState,
@@ -204,18 +217,7 @@ private fun RadioPanel(
     onPlay: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RadioTags.forEach { (tag, label) ->
-                FilterChip(
-                    selected = selectedTag == tag,
-                    onClick = { onTag(tag) },
-                    label = { Text(stringResource(label)) },
-                )
-            }
-        }
+        TagChips(selectedTag, onTag)
         SearchField(query, stringResource(R.string.online_radio_hint), onQueryChange, onSearch)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when (state) {
@@ -229,6 +231,31 @@ private fun RadioPanel(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The style chips (lofi, classical, …), shared by Songs and Radio. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagChips(selectedTag: String?, onTag: (String) -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioTags.forEach { (tag, label) ->
+            val selected = selectedTag == tag
+            FilterChip(
+                selected = selected,
+                onClick = { onTag(tag) },
+                label = { Text(stringResource(label)) },
+                // A checkmark as well as the fill, so the choice does not rely on colour (lecture K-54).
+                leadingIcon = if (selected) {
+                    { Icon(CheckIcon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -256,7 +283,7 @@ private fun SongRow(track: Track, onClick: () -> Unit) {
     val duration = formatDuration(track.durationMs)
     val description = stringResource(R.string.cd_library_track, track.title, artist, duration)
     ListItem(
-        headlineContent = { Text(track.title, maxLines = 1) },
+        headlineContent = { ScrollingText(track.title) },
         supportingContent = { Text(track.creditLine ?: artist, maxLines = 1) },
         leadingContent = { RemoteArt(track.artworkUrl, Modifier.size(48.dp)) },
         trailingContent = { Text(duration, style = MaterialTheme.typography.bodySmall) },
@@ -271,7 +298,7 @@ private fun StationRow(station: RadioStation, onClick: () -> Unit) {
     val detail = radioDetail(station.countryCode, station.codec, station.bitrateKbps)
     val description = stringResource(R.string.cd_radio_station, station.name, detail)
     ListItem(
-        headlineContent = { Text(station.name, maxLines = 1) },
+        headlineContent = { ScrollingText(station.name) },
         supportingContent = { Text(detail, maxLines = 1) },
         leadingContent = { RemoteArt(station.iconUrl, Modifier.size(48.dp)) },
         trailingContent = { LiveChip() },

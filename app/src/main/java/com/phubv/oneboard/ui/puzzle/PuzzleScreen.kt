@@ -232,13 +232,14 @@ private fun PuzzleContent(
                 }
             }
         } else {
+            // Board edge to edge for the largest squares; the other rows keep the 8 dp side margin.
             Column(
-                Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                info()
+                Box(Modifier.padding(horizontal = 8.dp)) { info() }
                 boardArea(Modifier.weight(1f).fillMaxWidth())
-                panel()
+                Box(Modifier.padding(horizontal = 8.dp)) { panel() }
             }
         }
     }

@@ -11,13 +11,13 @@ import com.phubv.oneboard.domain.usecase.music.PlayTrackUseCase
 import com.phubv.oneboard.domain.usecase.music.SearchOnlineTracksUseCase
 import com.phubv.oneboard.domain.usecase.music.SearchRadioStationsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** S11 Songs states (api.md §6, screens.md S11). */
 sealed interface SongsState {
@@ -40,16 +40,27 @@ sealed interface RadioState {
     data class Error(val error: AppError) : RadioState
 }
 
-/** @property selectedTag the chosen tag chip, or null when the list came from a name search. */
+/**
+ * @property selectedTag the chosen Radio tag chip, or null when the list came from a name search.
+ * @property selectedSongTag the chosen Songs suggestion chip, or null when the list came from a typed search.
+ */
 data class OnlineUiState(
     val songs: SongsState,
     val radio: RadioState = RadioState.Idle,
     val selectedTag: String? = null,
+    val selectedSongTag: String? = null,
 )
 
+/** The suggestion each panel loads when the Online tab is first opened. */
+internal const val SUGGESTED_TAG = "lofi"
+
 sealed interface OnlineEvent {
+    /** The Online tab was shown: each panel still Idle gets a suggested list, so it never opens blank. */
+    data object Opened : OnlineEvent
+
     /** A blank query is ignored (the button is disabled for it, AC-27). */
     data class SearchSongs(val query: String) : OnlineEvent
+    data class ChooseSongTag(val tag: String) : OnlineEvent
     data object RetrySongs : OnlineEvent
     data class SearchRadio(val name: String) : OnlineEvent
     data class ChooseTag(val tag: String) : OnlineEvent
@@ -84,8 +95,13 @@ class OnlineViewModel @Inject constructor(
 
     fun onEvent(event: OnlineEvent) {
         when (event) {
-            is OnlineEvent.SearchSongs -> findSongs(event.query)
-            OnlineEvent.RetrySongs -> lastSongQuery?.let(::findSongs)
+            OnlineEvent.Opened -> {
+                if (_uiState.value.songs == SongsState.Idle) findSongs(SUGGESTED_TAG, tag = SUGGESTED_TAG)
+                if (_uiState.value.radio == RadioState.Idle) findStations(name = null, tag = SUGGESTED_TAG)
+            }
+            is OnlineEvent.SearchSongs -> findSongs(event.query, tag = null)
+            is OnlineEvent.ChooseSongTag -> findSongs(event.tag, tag = event.tag)
+            OnlineEvent.RetrySongs -> lastSongQuery?.let { findSongs(it, _uiState.value.selectedSongTag) }
             is OnlineEvent.SearchRadio -> findStations(name = event.name, tag = null)
             is OnlineEvent.ChooseTag -> findStations(name = null, tag = event.tag)
             OnlineEvent.RetryRadio -> findStations(name = lastRadioName, tag = _uiState.value.selectedTag)
@@ -100,12 +116,12 @@ class OnlineViewModel @Inject constructor(
         }
     }
 
-    private fun findSongs(rawQuery: String) {
+    private fun findSongs(rawQuery: String, tag: String?) {
         val query = rawQuery.trim()
         if (query.isEmpty() || _uiState.value.songs == SongsState.NotSetUp) return
         lastSongQuery = query
         songJob?.cancel()
-        _uiState.update { it.copy(songs = SongsState.Loading) }
+        _uiState.update { it.copy(songs = SongsState.Loading, selectedSongTag = tag) }
         songJob = viewModelScope.launch {
             val next = when (val result = searchSongs(query)) {
                 is Result.Ok -> if (result.value.isEmpty()) SongsState.Empty else SongsState.Results(result.value)

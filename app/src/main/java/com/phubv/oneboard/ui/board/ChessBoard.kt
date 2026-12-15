@@ -23,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -181,26 +183,49 @@ private fun SquareCell(
                 if (isLastMove) drawRect(colors.lastMove)
                 if (isSelected) drawRect(colors.selected)
                 if (isHint) drawRect(colors.hint)
+                // Marks are shapes in an ink chosen against the tinted square, so none relies on
+                // colour alone and each reaches 3:1 (lecture K-53, K-54).
+                val ink = colors.markInk(colors.tinted(base, isLastMove, isSelected, isHint))
+                val unit = size.minDimension
+                if (isLastMove) {
+                    // Outline inside the square edge.
+                    val w = unit * 0.06f
+                    drawRect(
+                        color = ink,
+                        topLeft = Offset(w / 2f, w / 2f),
+                        size = Size(size.width - w, size.height - w),
+                        style = Stroke(width = w),
+                    )
+                }
                 if (isCheck) {
                     drawRect(
                         Brush.radialGradient(
                             colors = listOf(colors.check, Color.Transparent),
                             center = center,
-                            radius = size.minDimension * 0.7f,
+                            radius = unit * 0.7f,
                         ),
+                    )
+                    // Two corner triangles (top-end and bottom-start, clear of the coordinate labels).
+                    val t = unit * 0.28f
+                    drawPath(
+                        Path().apply {
+                            moveTo(size.width, 0f); lineTo(size.width - t, 0f); lineTo(size.width, t); close()
+                            moveTo(0f, size.height); lineTo(t, size.height); lineTo(0f, size.height - t); close()
+                        },
+                        color = ink,
                     )
                 }
                 if (isTarget) {
                     if (occupied) {
                         // Ring on an occupied square so the piece stays visible.
                         drawCircle(
-                            color = colors.target,
-                            radius = size.minDimension * 0.46f,
+                            color = ink,
+                            radius = unit * 0.46f,
                             center = Offset(size.width / 2f, size.height / 2f),
-                            style = Stroke(width = size.minDimension * 0.08f),
+                            style = Stroke(width = unit * 0.08f),
                         )
                     } else {
-                        drawCircle(color = colors.target, radius = 6.dp.toPx())
+                        drawCircle(color = ink, radius = 6.dp.toPx())
                     }
                 }
             }

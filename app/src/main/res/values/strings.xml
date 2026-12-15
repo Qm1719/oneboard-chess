@@ -118,7 +118,7 @@
     <string name="puzzle_solved_delta">Solved! %1$s</string>
     <string name="puzzle_puzzle_rating">Puzzle rating %1$d</string>
     <string name="puzzle_hint">Hint</string>
-    <string name="puzzle_solution">Show solution</string>
+    <string name="puzzle_solution">Solution</string>
     <string name="puzzle_next">Next</string>
     <string name="puzzle_source_game">Source game</string>
     <string name="puzzle_importing">Preparing puzzles…</string>
@@ -161,7 +161,7 @@
     <!-- S08 Music -->
     <string name="music_title">Music</string>
     <string name="music_tab_included">Included</string>
-    <string name="music_tab_device">On this device</string>
+    <string name="music_tab_device">On device</string>
     <string name="music_tab_online">Online</string>
     <string name="music_included_empty">No included tracks yet.</string>
     <string name="music_device_intro">Play MP3 files stored on this device.</string>
@@ -294,7 +294,7 @@
     <string name="about_radio_title">Radio stations</string>
     <string name="about_radio_body">Radio stations come from the Radio Browser community database, used without a key. The streams belong to their stations; the app only plays them.</string>
     <string name="about_radio_link">Visit Radio Browser</string>
-    <string name="about_other_body">Move sounds: the six sounds (move, capture, check, game end, puzzle correct, puzzle wrong) are own work for this app, made from sine waves and noise, and released under CC0 1.0.\n\nPieces: the board uses the Unicode chess symbols drawn with the device\'s own font. No piece images and no fonts are included.</string>
+    <string name="about_other_body">Move sounds: the six sounds (move, capture, check, game end, puzzle correct, puzzle wrong) are own work for this app, made from sine waves and noise, and released under CC0 1.0.\n\nPieces: the board uses the Unicode chess symbols drawn with the device\'s own font. No piece images and no fonts are included.\n\nIcons: Material Symbols by Google (Rounded style), Apache License 2.0.</string>
     <string name="about_other_link">Read CC0 1.0</string>
     <string name="about_notices_body">Libraries, all under the Apache License 2.0, which may be used in a GPL-3.0 app: AndroidX and Jetpack Compose, Material 3, Navigation, Room, Hilt (Dagger), Media3 (ExoPlayer), Kotlin coroutines, kotlinx.serialization, Retrofit, OkHttp and Coil.\n\nStockfish, the puzzles, the music and the sounds are listed under their own credits. The full list with versions is in THIRD_PARTY_NOTICES.md in the source code.</string>
     <string name="about_notices_link">Open the notices</string>

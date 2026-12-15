@@ -1,18 +1,16 @@
 package com.phubv.oneboard.ui.board
 
+import android.graphics.Paint
+import android.graphics.Rect
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.Piece
@@ -64,7 +62,12 @@ internal fun Piece.descriptionRes(): Int = when (color) {
 /** Share of the cell the glyph's font size takes. */
 private const val GLYPH_SCALE = 0.85f
 
-/** One piece centred in a [cell]-sized box: outline first, fill on top. Decorative; the square describes it. */
+/**
+ * One piece centred in a [cell]-sized box: outline first, fill on top. Decorative; the square describes it.
+ *
+ * The glyph is centred on its own ink bounds, not on the text line: the system font's chess symbols
+ * sit low in their line box, so line-based centring drew every piece below the middle of its square.
+ */
 @Composable
 internal fun PieceGlyph(
     piece: Piece,
@@ -72,28 +75,27 @@ internal fun PieceGlyph(
     colors: BoardColors,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val cellPx = with(density) { cell.toPx() }
-    val fontSize = with(density) { (cellPx * GLYPH_SCALE).toSp() }
-    val base = TextStyle(
-        fontSize = fontSize,
-        lineHeight = fontSize,
-        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
     val white = piece.color == PieceColor.WHITE
     val glyph = piece.type.glyph()
-    Box(modifier.size(cell), contentAlignment = Alignment.Center) {
-        Text(
-            text = glyph,
-            style = base.copy(
-                color = if (white) colors.whitePieceOutline else colors.blackPieceOutline,
-                drawStyle = Stroke(width = cellPx * 0.06f, join = StrokeJoin.Round),
-            ),
-        )
-        Text(
-            text = glyph,
-            style = base.copy(color = if (white) colors.whitePieceFill else colors.blackPieceFill),
-        )
+    val outline = (if (white) colors.whitePieceOutline else colors.blackPieceOutline).toArgb()
+    val fill = (if (white) colors.whitePieceFill else colors.blackPieceFill).toArgb()
+    val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    val bounds = remember { Rect() }
+    Canvas(modifier.size(cell)) {
+        paint.textSize = size.minDimension * GLYPH_SCALE
+        paint.getTextBounds(glyph, 0, glyph.length, bounds)
+        val x = center.x - bounds.exactCenterX()
+        val y = center.y - bounds.exactCenterY()
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = size.minDimension * 0.06f
+            paint.strokeJoin = Paint.Join.ROUND
+            paint.color = outline
+            native.drawText(glyph, x, y, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = fill
+            native.drawText(glyph, x, y, paint)
+        }
     }
 }

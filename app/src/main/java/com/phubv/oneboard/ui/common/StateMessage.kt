@@ -17,10 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -65,7 +61,7 @@ fun StateMessage(
                 CircularProgressIndicator(modifier = Modifier.size(36.dp), color = content)
             } else {
                 Icon(
-                    imageVector = if (kind == StateKind.Error) ErrorMark else InfoMark,
+                    imageVector = if (kind == StateKind.Error) ErrorIcon else InfoIcon,
                     contentDescription = null,
                     tint = content,
                     modifier = Modifier.size(36.dp),
@@ -90,42 +86,4 @@ fun StateMessage(
             Button(onClick = onAction) { Text(actionLabel) }
         }
     }
-}
-
-// Drawn here because the icon library is not an approved dependency (architecture.md §11).
-
-/** Exclamation mark. */
-private val ErrorMark: ImageVector by lazy {
-    ImageVector.Builder("ErrorMark", 24.dp, 24.dp, 24f, 24f).apply {
-        path(fill = SolidColor(Color.Black)) {
-            moveTo(11f, 4f)
-            horizontalLineToRelative(2f)
-            verticalLineToRelative(10f)
-            horizontalLineToRelative(-2f)
-            close()
-            moveTo(11f, 17f)
-            horizontalLineToRelative(2f)
-            verticalLineToRelative(3f)
-            horizontalLineToRelative(-2f)
-            close()
-        }
-    }.build()
-}
-
-/** Lower-case "i". */
-private val InfoMark: ImageVector by lazy {
-    ImageVector.Builder("InfoMark", 24.dp, 24.dp, 24f, 24f).apply {
-        path(fill = SolidColor(Color.Black)) {
-            moveTo(11f, 4f)
-            horizontalLineToRelative(2f)
-            verticalLineToRelative(3f)
-            horizontalLineToRelative(-2f)
-            close()
-            moveTo(11f, 10f)
-            horizontalLineToRelative(2f)
-            verticalLineToRelative(10f)
-            horizontalLineToRelative(-2f)
-            close()
-        }
-    }.build()
 }

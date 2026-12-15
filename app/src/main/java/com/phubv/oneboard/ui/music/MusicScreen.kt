@@ -62,7 +62,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phubv.oneboard.R
 import com.phubv.oneboard.domain.model.PlaybackEvent
 import com.phubv.oneboard.domain.model.Track
+import com.phubv.oneboard.ui.common.MusicNoteIcon
 import com.phubv.oneboard.ui.common.OneBoardTopBar
+import com.phubv.oneboard.ui.common.ScrollingText
 import com.phubv.oneboard.ui.common.StateKind
 import com.phubv.oneboard.ui.common.StateMessage
 
@@ -316,7 +318,7 @@ private fun TrackRow(track: Track, onClick: () -> Unit) {
     val duration = formatDuration(track.durationMs)
     val description = stringResource(R.string.cd_library_track, track.title, artist, duration)
     ListItem(
-        headlineContent = { Text(track.title, maxLines = 1) },
+        headlineContent = { ScrollingText(track.title) },
         supportingContent = { Text(artist, maxLines = 1) },
         leadingContent = { ArtPlaceholder(Modifier.size(48.dp)) },
         trailingContent = { Text(duration, style = MaterialTheme.typography.bodySmall) },

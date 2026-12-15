@@ -174,6 +174,56 @@ class OnlineViewModelTest {
         assertEquals(listOf(1L, 2L, 3L).map { TrackIds.online(it) }, player.lastQueue.map { it.id })
     }
 
+    // ---- Suggestions when the tab opens ------------------------------------------------------
+
+    @Test
+    fun opened_loadsASuggestionInBothPanels_once() = test {
+        repo.songsResult = Result.Ok(listOf(song(1)))
+        repo.stationsResult = Result.Ok(listOf(station()))
+        val vm = viewModel()
+
+        vm.onEvent(OnlineEvent.Opened)
+        advanceUntilIdle()
+        vm.onEvent(OnlineEvent.Opened) // shown again: the lists are kept, no new request
+        advanceUntilIdle()
+
+        assertEquals(listOf(SUGGESTED_TAG), repo.songQueries)
+        assertEquals(listOf(null to SUGGESTED_TAG), repo.stationQueries)
+        assertEquals(SUGGESTED_TAG, vm.uiState.value.selectedSongTag)
+        assertEquals(SUGGESTED_TAG, vm.uiState.value.selectedTag)
+        assertTrue(vm.uiState.value.songs is SongsState.Results)
+        assertTrue(vm.uiState.value.radio is RadioState.Results)
+    }
+
+    @Test
+    fun opened_withoutAKey_onlyLoadsRadio() = test {
+        repo.songsConfigured = false
+        repo.stationsResult = Result.Ok(listOf(station()))
+        val vm = viewModel()
+
+        vm.onEvent(OnlineEvent.Opened)
+        advanceUntilIdle()
+
+        assertEquals(SongsState.NotSetUp, vm.uiState.value.songs)
+        assertTrue(repo.songQueries.isEmpty())
+        assertTrue(vm.uiState.value.radio is RadioState.Results)
+    }
+
+    @Test
+    fun songChip_searchesItsWord_andTypedSearchClearsTheChip() = test {
+        repo.songsResult = Result.Ok(listOf(song(1)))
+        val vm = viewModel()
+
+        vm.onEvent(OnlineEvent.ChooseSongTag("jazz"))
+        advanceUntilIdle()
+        assertEquals("jazz", vm.uiState.value.selectedSongTag)
+
+        vm.onEvent(OnlineEvent.SearchSongs("piano"))
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.selectedSongTag)
+        assertEquals(listOf("jazz", "piano"), repo.songQueries)
+    }
+
     // ---- Radio --------------------------------------------------------------------------------
 
     @Test

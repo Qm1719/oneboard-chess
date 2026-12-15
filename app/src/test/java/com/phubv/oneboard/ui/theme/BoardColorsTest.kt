@@ -1,11 +1,13 @@
 package com.phubv.oneboard.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// AC-31 / NFR-A1: pieces keep at least 3:1 against both square colours, labels at least 4.5:1.
+// AC-31 / NFR-A1: pieces keep at least 3:1 against both square colours, labels at least 4.5:1,
+// highlight marks at least 3:1 against the tinted square.
 class BoardColorsTest {
     private val themes = listOf(
         "light" to BoardColors.from(LightColors, darkTheme = false),
@@ -39,6 +41,30 @@ class BoardColorsTest {
             for (square in listOf(c.light, c.dark)) {
                 assertTrue("$name label on $square", contrastRatio(c.labelInk(square), square) >= 4.5f)
             }
+        }
+    }
+
+    // Lecture K-53: UI graphics need 3:1. Target dots and rings, the last-move outline and the check
+    // corners are drawn in markInk over the square with every combination of tints under it.
+    @Test
+    fun marksReachThreeToOneOnEveryTintedSquareInBothThemes() {
+        val flags = listOf(false, true)
+        for ((name, c) in themes) {
+            for (square in listOf(c.light, c.dark)) {
+                for (last in flags) for (selected in flags) for (hint in flags) {
+                    val under = c.tinted(square, last, selected, hint)
+                    val mark = c.markInk(under).compositeOver(under)
+                    val ratio = contrastRatio(mark, under)
+                    assertTrue("$name mark on $square last=$last sel=$selected hint=$hint: $ratio", ratio >= 3f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun tintedWithNoFlagsIsTheSquareItself() {
+        for ((_, c) in themes) {
+            assertEquals(c.dark, c.tinted(c.dark, isLastMove = false, isSelected = false, isHint = false))
         }
     }
 

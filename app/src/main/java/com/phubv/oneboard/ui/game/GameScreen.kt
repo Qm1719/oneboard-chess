@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,16 +39,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +67,7 @@ import com.phubv.oneboard.ui.board.BoardHighlights
 import com.phubv.oneboard.ui.board.ChessBoard
 import com.phubv.oneboard.ui.board.PieceGlyph
 import com.phubv.oneboard.ui.board.PromotionPicker
+import com.phubv.oneboard.ui.common.MoreIcon
 import com.phubv.oneboard.ui.common.OneBoardTopBar
 import com.phubv.oneboard.ui.common.Skeleton
 import com.phubv.oneboard.ui.common.StateKind
@@ -395,12 +394,14 @@ private fun GameContent(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                playerRow(bottom.other())
+            // The board runs edge to edge so each square is as large as the width allows (a 360 dp
+            // phone gets 45 dp, a 411 dp phone 51 dp); the other rows keep the 8 dp side margin.
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.padding(horizontal = 8.dp)) { playerRow(bottom.other()) }
                 board(Modifier.weight(1f).fillMaxWidth())
-                playerRow(bottom)
-                MoveList(rows, announce, vertical = false, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp))
-                controls()
+                Box(Modifier.padding(horizontal = 8.dp)) { playerRow(bottom) }
+                MoveList(rows, announce, vertical = false, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 40.dp))
+                Box(Modifier.padding(horizontal = 8.dp)) { controls() }
             }
         }
     }
@@ -543,19 +544,32 @@ private fun Controls(
     onNewGame: () -> Unit,
     onHome: () -> Unit,
 ) {
+    // Three buttons share the width, so the default 24 dp side padding is cut and each label stays on one line.
+    val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (shown.finished) {
-            Button(onClick = onNewGame, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.result_new_game)) }
-            OutlinedButton(onClick = onHome, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.result_home)) }
-        } else {
-            OutlinedButton(onClick = onUndo, enabled = shown.canUndo, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.game_undo))
+            Button(onClick = onNewGame, contentPadding = padding, modifier = Modifier.weight(1f)) {
+                OneLine(stringResource(R.string.result_new_game))
             }
-            OutlinedButton(onClick = onResign, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.game_resign)) }
-            Button(onClick = onNewGame, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.game_new)) }
+            OutlinedButton(onClick = onHome, contentPadding = padding, modifier = Modifier.weight(1f)) {
+                OneLine(stringResource(R.string.result_home))
+            }
+        } else {
+            OutlinedButton(onClick = onUndo, enabled = shown.canUndo, contentPadding = padding, modifier = Modifier.weight(1f)) {
+                OneLine(stringResource(R.string.game_undo))
+            }
+            OutlinedButton(onClick = onResign, contentPadding = padding, modifier = Modifier.weight(1f)) {
+                OneLine(stringResource(R.string.game_resign))
+            }
+            Button(onClick = onNewGame, contentPadding = padding, modifier = Modifier.weight(1f)) {
+                OneLine(stringResource(R.string.game_new))
+            }
         }
     }
 }
+
+@Composable
+private fun OneLine(text: String) = Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 
 /** One line of the move list: a move number with White's and Black's move (either may be absent). */
 internal data class MoveRow(val number: Int, val white: String?, val black: String?)
@@ -581,18 +595,4 @@ internal fun moveRows(startFen: String, san: List<String>): List<MoveRow> {
         i += 2
     }
     return rows
-}
-
-// Three dots, drawn here because the icon library is not an approved dependency (architecture.md §11).
-private val MoreIcon: ImageVector by lazy {
-    ImageVector.Builder("More", 24.dp, 24.dp, 24f, 24f).apply {
-        path(fill = SolidColor(Color.Black)) {
-            for (centreY in listOf(6f, 12f, 18f)) {
-                moveTo(12f, centreY - 2f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = 4f)
-                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = -4f)
-                close()
-            }
-        }
-    }.build()
 }

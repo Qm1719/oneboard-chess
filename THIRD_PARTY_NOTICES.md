@@ -13,6 +13,19 @@ piece image and no font, so no third-party piece artwork or font file ships in t
 style is the one used by the earlier engine's GUI (`submission v5/engine/gui.py`). How the symbols
 look depends on the font the device provides (Noto Sans Symbols on Android).
 
+## Material Symbols icons
+
+The app's icons (play, pause, next, previous, music note, shuffle, repeat, repeat one, more, back,
+error, info, check) are Google's Material Symbols, style Rounded, weight 400, 24 px. Their SVG path data is
+copied unchanged from https://github.com/google/material-design-icons (`symbols/web/`) into
+`app/src/main/java/com/phubv/oneboard/ui/common/MaterialSymbols.kt`; no icon library is added.
+
+- Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+- Copyright: Google LLC
+
+The launcher icon (`res/drawable/ic_launcher.xml`) is own work and the chess pieces are the Unicode
+symbols described above.
+
 ## Lichess puzzle database (T13)
 
 `app/src/main/assets/puzzles/puzzles_v1.csv` is a subset of 3,996 rows of the Lichess puzzle

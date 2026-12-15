@@ -19,9 +19,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +49,15 @@ import com.phubv.oneboard.domain.model.PlayerState
 import com.phubv.oneboard.domain.model.RepeatMode
 import com.phubv.oneboard.domain.model.Track
 import com.phubv.oneboard.domain.model.TrackOrigin
+import com.phubv.oneboard.ui.common.NextIcon
 import com.phubv.oneboard.ui.common.OneBoardTopBar
+import com.phubv.oneboard.ui.common.PauseIcon
+import com.phubv.oneboard.ui.common.PlayIcon
+import com.phubv.oneboard.ui.common.PreviousIcon
+import com.phubv.oneboard.ui.common.RepeatIcon
+import com.phubv.oneboard.ui.common.RepeatOneIcon
+import com.phubv.oneboard.ui.common.ScrollingText
+import com.phubv.oneboard.ui.common.ShuffleIcon
 import com.phubv.oneboard.ui.common.StateKind
 import com.phubv.oneboard.ui.common.StateMessage
 
@@ -147,7 +155,7 @@ private fun Details(
     val radio = track.origin == TrackOrigin.RADIO
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
-            Text(track.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ScrollingText(track.title, style = MaterialTheme.typography.headlineSmall)
             // A station has no artist: its subtitle is "US · MP3 · 128 kbps" (screens.md S09).
             Text(
                 text = if (radio) {
