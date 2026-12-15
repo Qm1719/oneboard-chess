@@ -35,7 +35,9 @@ fun OneBoardNavHost(
     navController: NavHostController = rememberNavController(),
     homeFooter: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val back: () -> Unit = { navController.popBackStack() }
+    // Pop only when a screen lies below. A quick second tap on a back arrow would otherwise pop
+    // Home as well and leave the NavHost empty, which shows a blank screen.
+    val back: () -> Unit = { if (navController.previousBackStackEntry != null) navController.popBackStack() }
     // S10: the mini player sits under S01, S03, S06, S07 and S08 while a track is loaded (AC-24).
     val withMiniPlayer: @Composable (@Composable () -> Unit) -> Unit = { content ->
         MiniPlayerHost(onOpenNowPlaying = { navController.navigate(Routes.NOW_PLAYING) }, content = content)
