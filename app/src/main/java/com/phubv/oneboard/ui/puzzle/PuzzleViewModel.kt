@@ -313,7 +313,6 @@ class PuzzleViewModel @Inject constructor(
         outcome = state.outcome,
         ratingDelta = state.ratingDelta,
         puzzleRating = from.puzzle.rating,
-        gameUrl = from.puzzle.gameUrl,
         isRepeat = isRepeat,
     )
 

@@ -27,7 +27,7 @@ class PuzzleStringsTest {
         val required = listOf(
             "puzzle_title", "puzzle_themes_action", "puzzle_your_rating", "puzzle_white_to_move", "puzzle_black_to_move",
             "puzzle_your_turn", "puzzle_wrong", "puzzle_solved", "puzzle_solved_delta", "puzzle_hint", "puzzle_solution",
-            "puzzle_next", "puzzle_source_game", "puzzle_importing", "puzzle_empty_theme", "puzzle_all_themes",
+            "puzzle_next", "puzzle_importing", "puzzle_empty_theme", "puzzle_all_themes",
             "puzzle_repeat_note", "error_puzzle_import", "common_retry",
             "themes_title", "stats_rating", "stats_solved", "stats_attempts", "stats_accuracy", "stats_streak",
             "stats_best_streak", "stats_empty", "theme_all",

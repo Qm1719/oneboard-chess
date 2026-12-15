@@ -120,7 +120,6 @@
     <string name="puzzle_hint">Hint</string>
     <string name="puzzle_solution">Solution</string>
     <string name="puzzle_next">Next</string>
-    <string name="puzzle_source_game">Source game</string>
     <string name="puzzle_importing">Preparing puzzles…</string>
     <string name="puzzle_empty_theme">No puzzles for this theme.</string>
     <string name="puzzle_all_themes">All themes</string>

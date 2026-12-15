@@ -33,7 +33,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -215,7 +214,6 @@ private fun PuzzleContent(
             )
         }
         FeedbackLine(solving, solved)
-        if (solved != null) SourceGameLink(solved.gameUrl)
         Buttons(solving, solved, onEvent)
     }
 
@@ -375,16 +373,6 @@ private fun FeedbackLine(solving: PuzzleUiState.Solving?, solved: PuzzleUiState.
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** "Source game" opens the browser; a phone without one simply does nothing. */
-@Composable
-private fun SourceGameLink(gameUrl: String?) {
-    if (gameUrl == null) return
-    val uriHandler = LocalUriHandler.current
-    TextButton(onClick = { runCatching { uriHandler.openUri(gameUrl) } }) {
-        Text(stringResource(R.string.puzzle_source_game))
     }
 }
 

@@ -56,7 +56,6 @@ sealed interface PuzzleUiState {
         val outcome: AttemptOutcome,
         val ratingDelta: Int,
         val puzzleRating: Int,
-        val gameUrl: String?,
         val isRepeat: Boolean,
     ) : PuzzleUiState
 
