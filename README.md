@@ -101,9 +101,3 @@ set up, and Radio works. Songs and radio stations are streamed only, never saved
 `LICENSE` is the GPL-3.0 text. `THIRD_PARTY_NOTICES.md` lists Stockfish and its networks, the
 puzzles, the music and sounds, and every library with its licence. The same credits are in the
 app under Settings → About and credits.
-
-## Docs
-
-- Spec (acceptance baseline): `docs/spec/`
-- Work queue: `TASKS.md`
-- Agent rules: `AGENTS.md`

@@ -1,0 +1,685 @@
+\documentclass[a4paper]{article}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{a4wide,amssymb,epsfig,latexsym,multicol,array,hhline,fancyhdr}
+\usepackage{vntex}
+\usepackage[english]{babel}
+\usepackage{datetime}
+\newdateformat{myformat}{\THEDAY$^{\text{th}}$~\monthname[\THEMONTH] \THEYEAR}
+\usepackage{inputenc}
+\usepackage{amsmath}
+\usepackage{lastpage}
+\usepackage[backend=biber, style=numeric, sorting=ynt]{biblatex}
+\addbibresource{references.bib}
+\usepackage{enumerate}
+\usepackage{color}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx, caption}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{graphics}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{setspace}
+\usepackage{epsfig}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{longtable}
+\usetikzlibrary{arrows,snakes,backgrounds}
+\usepackage{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[nottoc]{tocbibind}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=red,colorlinks=true,breaklinks=true}
+\usepackage{booktabs}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{tabularx}
+\usepackage{ragged2e} % For cleaner ragged alignment
+\usepackage{advdate}
+
+\newcommand{\alert}[1]{\textcolor{blue}{#1}}
+
+\AtBeginDocument{\renewcommand*\contentsname{Contents}}
+\AtBeginDocument{\renewcommand*\refname{References}}
+
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{figures/hcmut.png}}
+   \end{picture}&
+	\begin{tabular}{l}
+		\textbf{\bf \ttfamily Ho Chi Minh City University of Technology}\\
+		\textbf{\bf \ttfamily Faculty of Computer Science and Engineering}
+	\end{tabular}
+ \end{tabular}
+}
+% \fancyhead[R]{
+% 	\begin{tabular}{l}
+% 		\tiny \bf Data Mining 252 -- Stage 2\\
+% 		\tiny \bf Kaggle ASP Paper Classification
+% 	\end{tabular}  }
+\fancyfoot{}
+% \fancyfoot[L]{Bùi Quang Minh - 2352732}
+\fancyfoot[R]{\scriptsize \ttfamily Page {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{frame=tb,
+  language=Python,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  basicstyle={\small\ttfamily},
+  numbers=none,
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=3
+}
+
+
+%==============================================================================
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY \\
+FACULTY OF COMPUTER SCIENCE AND ENGINEERING
+\end{center}
+
+\vspace{1cm}
+
+\begin{figure}[h!]
+\begin{center}
+\includegraphics[width=3cm]{figures/hcmut.png}
+\end{center}
+\end{figure}
+
+\vspace{1cm}
+
+\begin{center}
+\begin{tabular}{c}
+\hline
+\\
+\begin{tabular}{c}
+\parbox{\dimexpr\textwidth-4\tabcolsep\relax}{\centering \textbf{\Huge Mobile Application Development CO3043}} \\
+{} \\
+\textbf{\LARGE Assignment 02: Application Implementation} \\
+{} \\
+\textbf{\Large OneBoard Chess} \\
+{} \\
+\end{tabular}
+\\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{2cm}
+
+\begin{table}[h]
+\begin{tabular}{rl}
+\textbf{Course:} & Mobile Application Development \\
+\textbf{Student:} & Bùi Quang Minh - 2352732 \\
+                  & Nguyễn Trần Hoàng Minh - 2352756 \\
+                  & Dương Bảo Long - 2352687 \\
+\end{tabular}
+\end{table}
+
+\vspace*{\fill}
+
+\begin{center}
+{\footnotesize HO CHI MINH CITY, 15 December 2026}
+\end{center}
+\end{titlepage}
+
+%==============================================================================
+\tableofcontents
+\newpage
+
+% ======================= ABSTRACT =======================
+\section{Abstract}
+
+OneBoard Chess is an offline-first Android app: play chess against the student's Rust engine at eight levels, solve 3,996 rated Lichess puzzles, and listen to music while playing. This report describes the implementation and checks it against the Assignment~01 specification (A01): which requirements and acceptance criteria are met, how the code follows the designed architecture, how the user interface handles its states, how data and errors are handled, what was tested and with what results, and how to build, install and demonstrate the app. Every change made to the design during implementation is listed with its reason in Section~\ref{sec:changes}.
+
+\textbf{Results in one paragraph.} All 18 Must and all 7 Should functional requirements are implemented; the 3 Could and 3 Won't requirements were not built, as planned. The build gate (\texttt{assembleDebug}, \texttt{testDebugUnitTest}, \texttt{lintDebug}) passes with 410 Kotlin unit tests and 0 lint errors; 96 Rust engine tests pass. Every level beats the level below in 75 to 100\,\% of 40 games, against a target of 55\,\%. The release APK is 102.5\,MB, under the 120\,MB limit. All 39 manual test cases pass. The remaining limits are listed in Section~\ref{sec:limits}.
+
+\subsection{Report structure}
+
+The report follows the eight assessment criteria of Assignment~02, and Table~\ref{tab:structure} shows the section that covers each one.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|p{1.1cm}|p{5.2cm}|p{8.2cm}|}
+\hline
+\textbf{Criterion} & \textbf{Topic} & \textbf{Section} \\ \hline
+2.1 & Completeness against the spec & Section~\ref{sec:complete}; Appendix~\ref{app:ac} \\ \hline
+2.2 & Architecture compliance and code quality & Section~\ref{sec:arch}; Section~\ref{sec:changes} (change log) \\ \hline
+2.3 & Implemented UI/UX & Section~\ref{sec:ui} \\ \hline
+2.4 & Data, integration and error handling & Section~\ref{sec:data} \\ \hline
+2.5 & Testing & Section~\ref{sec:tests}; Appendix~\ref{app:tc} \\ \hline
+2.6 & Security and performance & Section~\ref{sec:secperf} \\ \hline
+2.7 & Build, deployment and documentation & Section~\ref{sec:build} \\ \hline
+2.8 & Demo and oral defence & Section~\ref{sec:demo} \\ \hline
+\end{tabular}
+\caption{Sections of this report for each assessment criterion.}
+\label{tab:structure}
+\end{table}
+
+\subsection{Conventions}
+
+The ids are those of A01 and the specification in \texttt{docs/spec/}: FR (functional requirement), NFR, AC (acceptance criterion), TC (manual test case, same number as its AC), S (screen), T (task in \texttt{TASKS.md}), R (risk). ``Unit test'' means a Kotlin JVM test under \texttt{app/src/test}; ``engine test'' means a Rust test run with \texttt{cargo test}.
+
+% ======================= 1 OVERVIEW =======================
+\section{The App as Built}
+
+The app has four areas, reached from one Home screen.
+
+\begin{itemize}
+\item \textbf{Play.} A game against the engine with a colour choice and eight levels, from a random mover (level 1) to the Stockfish NNUE evaluation at depth 7 (level 8). The board shows legal targets, the last move, check, captured pieces and the move list in standard notation. Undo, Resign and New game stop a running search. The game is saved after every half-move and offered as Resume after the app is killed.
+\item \textbf{Puzzles.} 3,996 puzzles from the Lichess database (CC0) are shipped in the APK and imported into Room on first use. The user rating starts at 1200; the next puzzle is chosen near the rating and, if set, from one of 15 themes. Hint and Solution are available, and statistics (rating, solved, accuracy, streaks) are kept on the device.
+\item \textbf{Music.} Three included tracks (CC BY), MP3 files on the device read through MediaStore, Creative Commons songs from Jamendo and live radio from Radio Browser all play in one Media3 queue with a media notification, background play and a mini player. Move sounds play over the music without pausing or lowering it.
+\item \textbf{Settings and About.} Move sounds, legal-move dots and the default level; the engine version and NNUE state; an engine self-test (perft through the native bridge); the GPL-3.0 licence and credit pop-ups for every third-party asset.
+\end{itemize}
+
+\textbf{Size of the implementation.} 142 Kotlin source files (10,807 lines) in the app, a Rust bridge crate (892 lines) on top of the student's engine, 53 unit-test files and 12 engine-test files. Development ran from 11 November to 15 December 2026 in 57 commits on 25 branches.
+
+% ======================= 2.1 COMPLETENESS =======================
+\section{Completeness against the Specification}
+\label{sec:complete}
+
+Table~\ref{tab:fr-status} lists every functional requirement of A01 with its state and the evidence that is available today. ``Unit'' and ``engine'' mean automated tests that pass; ``TC'' gives the manual case and its recorded result. The full list of 39 acceptance criteria, with the test that covers each, is in Appendix~\ref{app:ac}.
+
+\small
+\begin{longtable}{|p{1.2cm}|p{1.2cm}|p{5.0cm}|p{2.0cm}|p{4.4cm}|}
+\hline
+\textbf{FR} & \textbf{Priority} & \textbf{Feature} & \textbf{State} & \textbf{Evidence} \\ \hline
+\endfirsthead
+\hline
+\textbf{FR} & \textbf{Priority} & \textbf{Feature} & \textbf{State} & \textbf{Evidence} \\ \hline
+\endhead
+FR-01 & Must & Home with Play, Puzzles, Music, Resume & Done & Unit (Home state, routes); TC-01 Pass \\ \hline
+FR-02 & Must & New game: colour and level 1 to 8 & Done & Unit (ViewModel); ladder (AC-36) \\ \hline
+FR-03 & Must & Tap-to-move on engine-legal targets & Done & Unit; engine (perft, special moves) \\ \hline
+FR-04 & Must & Castling, en passant, promotion picker & Done & Unit; engine (special moves) \\ \hline
+FR-05 & Must & Game endings and resign & Done & Unit; engine (endings, 12 tests) \\ \hline
+FR-06 & Must & Engine replies in the background & Done & Unit (virtual time); engine (search control); ladder timing \\ \hline
+FR-07 & Should & Undo, resign, new game stop the search & Done & Unit (cancellation, stale result) \\ \hline
+FR-08 & Should & SAN list, highlights, captured pieces & Done & Unit (captured pieces); engine (SAN) \\ \hline
+FR-09 & Must & Save every move, resume after kill & Done & Unit (Room repository, resume use case) \\ \hline
+FR-10 & Could & Game history with replay & Not built & Could item, deferred \\ \hline
+FR-11 & Should & Settings & Done & Unit (settings repository and ViewModel) \\ \hline
+FR-12 & Must & Puzzle subset shipped, offline & Done & Engine (all 3,996 puzzles replayed); unit (importer, manifest) \\ \hline
+FR-13 & Must & Puzzle flow with automatic replies & Done & Unit (session state machine, six fixture puzzles) \\ \hline
+FR-14 & Must & Move check, retry, Hint, Solution & Done & Unit (session) \\ \hline
+FR-15 & Must & Puzzle rating and selection & Done & Unit (rating, selector) \\ \hline
+FR-16 & Should & Theme filter & Done & Unit (themes ViewModel, selector) \\ \hline
+FR-17 & Should & Puzzle statistics & Done & Unit (stats) \\ \hline
+FR-18 & Could & Daily puzzle online & Not built & Could item, deferred \\ \hline
+FR-19 & Must & Included tracks with credits & Done & Unit (tracks manifest) \\ \hline
+FR-20 & Must & Device MP3 library, permission at use & Done & Unit (library repository, ViewModel states) \\ \hline
+FR-21 & Must & Queue, controls, background play & Done & Unit (music use cases) \\ \hline
+FR-22 & Must & Now Playing and mini player & Done & Manual (TC-24) \\ \hline
+FR-23 & Must & Move sounds over the music & Done & Unit (sound use case; source scan: no audio-focus request outside the player) \\ \hline
+FR-24 & Should & Jamendo songs and radio & Done & Unit (mappers, repository, ViewModel); live API check in T20 \\ \hline
+FR-25 & Won't & Spotify panel & Not built & GPL conflict (A01) \\ \hline
+FR-26 & Could & YouTube screen & Not built & Could item, deferred \\ \hline
+FR-27 & Must & Loading, empty and error states & Done & Code review of the state table (T23); lint \\ \hline
+FR-28 & Must & No crash on engine or network failure & Done & Unit (error mapping); engine (bridge panic tests) \\ \hline
+FR-29 & Should & Engine self-test on About & Done & Unit (self-test use case); engine (bridge perft) \\ \hline
+FR-30 & Won't & Clocks & Not built & Out of scope (A01) \\ \hline
+FR-31 & Won't & Online play, accounts & Not built & Out of scope (A01) \\ \hline
+FR-32 & Must & NNUE levels 7 and 8 offline & Done & Unit (installer, prepare use case); engine (NNUE load errors); ladder \\ \hline
+\caption{Functional requirements: state and evidence.}
+\label{tab:fr-status}
+\end{longtable}
+\normalsize
+
+\textbf{Summary.} 18 of 18 Must and 7 of 7 Should requirements are implemented; the Could and Won't items were left out as A01 planned. Every Must requirement has automated tests for its logic. The acceptance criteria that can only be judged by a person on a device (for example AC-23, background audio with the screen locked, or AC-26, smooth audio during a level-8 search) are written as manual cases TC-01 to TC-39; their results are reported in Section~\ref{sec:tests}.
+
+% ======================= 2.2 ARCHITECTURE =======================
+\section{Architecture Compliance and Code Quality}
+\label{sec:arch}
+
+\subsection{The designed architecture, as built}
+
+The app follows the layers of A01 (Figure~\ref{fig:architecture}): Compose screens with one ViewModel and one \texttt{UiState} per screen, a pure-Kotlin domain layer with use cases, and a data layer with Room, the Media3 player, the online clients and the native engine wrapper. The Rust workspace in \texttt{engine/} builds \texttt{liboneboard\_engine.so}, which the app calls through JNI.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/diagram-architecture.png}
+\caption{Layers of the app and the native engine (unchanged from A01).}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{6.4cm}|>{\raggedright\arraybackslash}p{6.6cm}|}
+\hline
+\textbf{Layer} & \textbf{Packages} & \textbf{Main classes} \\ \hline
+UI & \texttt{ui/home, game, board, puzzle, music, settings, nav, common, theme} & \texttt{GameViewModel}, \texttt{PuzzleViewModel}, \texttt{MusicViewModel}, \texttt{OnlineViewModel}, \texttt{ChessBoard}, \texttt{StateMessage} (S14) \\ \hline
+Domain & \texttt{domain/model, repo, usecase, puzzle} & \texttt{ChessEngine} interface, \texttt{RequestEngineMoveUseCase}, \texttt{PuzzleSession}, \texttt{PuzzleRating}, \texttt{PuzzleSelector}, \texttt{PlayMoveSoundUseCase} \\ \hline
+Data & \texttt{data/engine, game, puzzle, library, online, player, sfx, settings, db, di} & \texttt{NativeChessEngine}, \texttt{SnapshotParser}, \texttt{NnueInstaller}, \texttt{AppDatabase}, \texttt{PlaybackService}, \texttt{JamendoApi}, \texttt{RadioBrowserApi}, \texttt{SoundPoolSoundEffects} \\ \hline
+Native & \texttt{engine/oppochess, bridge, stockfish, tools} & rules module, cancellable search, level table, JNI wrappers in \texttt{catch\_unwind} \\ \hline
+\end{tabular}
+\caption{Where each layer lives in the code.}
+\end{table}
+
+\subsection{Rules from A01, checked in the code}
+
+The rules A01 set for the architecture were checked by search over the source tree on 15 December 2026:
+
+\begin{itemize}
+\item \textbf{The domain layer is pure Kotlin.} No file under \texttt{domain/} imports \texttt{android.*}.
+\item \textbf{The UI reaches data only through use cases.} No file under \texttt{ui/} imports a class from \texttt{data/}; Hilt modules in \texttt{data/di} bind the interfaces.
+\item \textbf{Only the engine data layer calls the native library.} \texttt{NativeBridge} is used by \texttt{NativeChessEngine} alone, on one background thread (\texttt{EngineDispatcher}); a debug assertion fails if a native call is made on the main thread.
+\item \textbf{No chess rules in Kotlin.} Legal moves, check, the result and SAN come from the engine snapshot; Kotlin compares UCI strings. The promotion picker opens when several legal moves share the same from and to squares.
+\item \textbf{Only the player takes audio focus.} A unit test scans the source tree and fails if audio focus is requested outside \texttt{data/player}, so move sounds mix with the music.
+\end{itemize}
+
+\subsection{State management}
+
+Each screen has one immutable \texttt{UiState} exposed as a \texttt{StateFlow}, and composables send events to the ViewModel without holding logic. The game screen is the hardest case: the engine search runs as a coroutine whose cancellation calls \texttt{nativeStop}; each search has an id, so a result that arrives after Undo, New game or Resign is dropped; a watchdog ends a search that runs past its hard limit plus 500\,ms; and a reply is shown after at least 400\,ms so the user sees the move. Figure~\ref{fig:sequence-move} shows this flow.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/diagram-sequence-move.png}
+\caption{One move and the engine's reply, with a cancelled search (as built).}
+\label{fig:sequence-move}
+\end{figure}
+
+\subsection{The engine work}
+
+The engine audit made before coding (\texttt{docs/spec/engine-audit.md}) listed 13 weak spots in the existing engine. The ones that blocked the app were fixed in Rust before any chess screen was built:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|p{1.2cm}|p{6.6cm}|p{6.6cm}|}
+\hline
+\textbf{Id} & \textbf{Weak spot} & \textbf{Fix (task)} \\ \hline
+W-01, 02 & No game-result function; no insufficient-material rule & \texttt{rules::status} reports all five endings (T02) \\ \hline
+W-03 & Invalid FEN could panic & A strict FEN parser rejects bad input, and each JNI entry catches panics (T02, T05) \\ \hline
+W-04 & No SAN output & \texttt{rules::san} (T02) \\ \hline
+W-05, 06 & Search could not be cancelled and used only 5 to 13\,\% of its time & A cancel flag reaches every search loop, and each level has a depth cap and a hard limit (T04) \\ \hline
+W-08 & Environment reads and stdout in the search loop & Both were removed from the phone build (T04) \\ \hline
+W-09 & En passant file in the hash after every double push & The key includes it only when a capture is legal (T02) \\ \hline
+W-10 & The engine had no perft or rules tests & 96 engine tests now cover them (Section~\ref{sec:tests}) \\ \hline
+W-13 & Unknown moves were skipped silently & Replay returns \texttt{illegal\_move} with its index (T02, T05) \\ \hline
+\end{tabular}
+\caption{Engine weak spots fixed for the app.}
+\end{table}
+
+NNUE (levels 7 and 8) was added in T26 on top of a working classical bridge, as A01 planned to reduce risk R-13.
+
+\subsection{Git history}
+
+Work followed \texttt{TASKS.md}: one task, one branch, one merge, with the commit message naming the task and its acceptance criteria (for example \texttt{T15: puzzle domain logic (AC-13, AC-14, AC-15, AC-16, AC-17)}). The history has 57 commits, 24 of them merges from 25 branches, between 11 November and 15 December 2026, in the dependency order of A01's work plan: scaffold, engine (T01--T05), chess in Kotlin (T06--T12), puzzles (T13--T16), music (T17--T20) and hardening (T21--T26).
+
+% ======================= 2.3 UI/UX =======================
+\section{Implemented UI/UX}
+\label{sec:ui}
+
+\subsection{Screens and navigation}
+
+All 14 screens of A01 are built, with the navigation map of Figure~\ref{fig:navigation}. Home is the only root; the mini player (S10) is shown on Home, Game, Puzzle, Themes and Music whenever a track is loaded.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/diagram-navigation.png}
+\caption{Screen map as implemented.}
+\label{fig:navigation}
+\end{figure}
+
+\newcommand{\shotslot}[2]{%
+ \begin{minipage}[t]{0.31\textwidth}\centering
+ \IfFileExists{figures/#1.jpg}%
+  {\includegraphics[width=\linewidth,height=8.6cm,keepaspectratio]{figures/#1.jpg}}%
+  {\fbox{\parbox[c][8.6cm][c]{0.88\linewidth}{\centering\small\textbf{SCREENSHOT}\\[4pt]#2\\[4pt]\scriptsize\texttt{figures/#1.jpg}}}}\\[2pt]
+ {\scriptsize #2}
+ \end{minipage}}
+
+\begin{figure}[p]
+\centering
+\shotslot{S01-home}{S01 Home}\hfill
+\shotslot{S03-game}{S03 Game}\hfill
+\shotslot{S06-puzzle}{S06 Puzzle}\\[8pt]
+\shotslot{S08-music}{S08 Music}\hfill
+\shotslot{S11-online}{S11 Online, Radio}\hfill
+\shotslot{S13-about}{S13 About and credits}
+\caption{Screenshots of the app on a phone (portrait, light theme).}
+\label{fig:shots}
+\end{figure}
+
+\subsection{Visual design}
+
+The screens use one Material 3 colour scheme from the seed \#415F91 with dynamic colour off, so the board looks the same on every phone, in light and dark themes. Icons are Google's Material Symbols (Rounded). The launcher icon is an adaptive icon (a pawn wearing headphones, amber on navy) with a monochrome layer for themed icons on Android 13 and later. The text of A01's screen specification (\texttt{docs/spec/screens.md}) is the visual source of truth: hi-fi mockups were not drawn, so the screens were built from that text and reviewed on the phone (change log, 3 December 2026).
+
+\subsection{Loading, empty and error states}
+
+Every state listed in the screen specification exists and uses the shared component S14 (icon, title, body, optional action), with all text in \texttt{strings.xml}. Examples:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|p{2.6cm}|p{11.8cm}|}
+\hline
+\textbf{Screen} & \textbf{States} \\ \hline
+Game (S03) & loading a saved game, preparing the engine (with a copy bar for NNUE), user's turn, engine's turn, finished; errors: engine failed, engine unavailable, strongest levels unavailable (``Continue at level 6'', ``Try again'') \\ \hline
+Puzzle (S06) & importing, loading, solving, solved, empty (no puzzle for the theme, or all solved), import error with Retry \\ \hline
+On device (S08) & not asked, denied, permanently denied (Open settings), loading, content, empty, scan error \\ \hline
+Online (S11) & idle, not set up when the key is missing, loading, results, empty, offline, timeout, rate limited; radio stream stall after 10\,s \\ \hline
+\end{tabular}
+\caption{Examples of the states each screen handles.}
+\end{table}
+
+\subsection{Screen sizes and accessibility}
+
+The board is square and as large as the space allows. In portrait it runs edge to edge (45\,dp squares on a 360\,dp phone); in landscape and on tablets the board sits on the left and the move list or puzzle panel on the right. Every square has a content description (``e4, white pawn''), each move is announced to TalkBack through a polite live region, rows that held text have minimum rather than fixed heights so they grow at 200\,\% font, and no state depends on colour alone: legal targets are dots or rings, the last move an outline, check two corner triangles. A unit test checks that every board mark reaches 3:1 contrast against every square colour.
+
+% ======================= 2.4 DATA =======================
+\section{Data, Integration and Error Handling}
+\label{sec:data}
+
+\subsection{Local data}
+
+One Room database (version 4, schemas exported, auto-migrations 1$\to$2$\to$3$\to$4) holds the saved game, the puzzle tables (puzzles, themes, attempts, profile), the device track cache and the settings. The puzzle importer checks the asset against its manifest (count 3,996 and SHA-256) and imports in one transaction; a failed import shows an error with Retry. The two NNUE networks (112\,MB) are copied from the APK to app storage on the first level-7 or level-8 game, after a check for 150\,MB of free space, and re-hashed at each start, so a damaged file is copied again.
+
+\subsection{Integration with external services}
+
+\begin{itemize}
+\item \textbf{Native engine (JNI).} The app calls six functions, and each answers in text with \texttt{ok} or \texttt{err} on the first line. The data layer maps every error code to one of seven app errors: engine unavailable, invalid position, illegal move, cancelled, NNUE unavailable, not enough storage and engine failure.
+\item \textbf{Jamendo API v3.0.} The app searches songs through Retrofit with the \texttt{client\_id} from \texttt{local.properties}. A live check found that a valid search returned no results about one time in four, so an empty answer is repeated once after 500\,ms. Audio is streamed only, as the Jamendo terms require, and each track shows the artist, ``Music from Jamendo'', its licence and a link.
+\item \textbf{Radio Browser API.} This service needs no key. The app sends a descriptive user agent and tries the servers in order. It hides stations whose stream uses \texttt{http://}, because cleartext traffic is disabled, and stations that use HLS. It calls the click endpoint once each time a station starts.
+\item \textbf{MediaStore} lists the MP3 files on the device; the app asks for the audio permission when the On device tab is first opened.
+\end{itemize}
+
+\subsection{Error handling and offline behaviour}
+
+Play, puzzles, included tracks and the cached device library work with no network (NFR-N2). Every network call has a 10\,s timeout and ends in a visible state; offline and timeout offer Retry, a missing or rejected key shows ``not set up'' while radio keeps working, and a radio stream that does not start or stalls for 10\,s is stopped with a message. A Rust panic is caught at the bridge and reported as an error; a missing native library disables play with an error state, and puzzles and music keep working. User input is validated where it enters the system: FEN by the strict engine parser, moves against the engine's legal list, search text trimmed before it is sent.
+
+% ======================= 2.5 TESTING =======================
+\section{Testing}
+\label{sec:tests}
+
+Testing follows the five layers of A01 (\texttt{docs/spec/test-strategy.md}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|p{3.4cm}|p{6.4cm}|p{4.6cm}|}
+\hline
+\textbf{Layer} & \textbf{What it checks} & \textbf{Result (15 Dec 2026)} \\ \hline
+Engine tests (Rust) & Perft table on six positions, special moves, 12 endings, strict FEN, SAN, scripted games, 200 seeded random playouts, search control and cancellation, bridge protocol and panics & 96 pass and 0 fail; 2 long tests run only on request \\ \hline
+Puzzle corpus check & Every shipped puzzle replayed move by move on the engine & 3,996 valid, 0 invalid \\ \hline
+Kotlin unit tests & Use cases, ViewModels with a fake engine and virtual time, parsers, Room repositories, puzzle logic, music and online mapping, security and licence checks & 410 pass, 0 fail (data 153, domain 117, UI 118, fakes 18, other 4) \\ \hline
+Bridge self-test & The compiled library on a device: perft(start, 3) = 8,902 and perft(Kiwipete, 2) = 2,039 & In the About screen (AC-33) \\ \hline
+Manual cases & TC-01 to TC-39, one per acceptance criterion & See below \\ \hline
+\end{tabular}
+\caption{Test layers and results.}
+\end{table}
+
+\textbf{Mapping to the specification.} Tests that cover an acceptance criterion carry a comment with its AC id (89 in the Kotlin tests, 69 in the engine tests), and each AC has one manual case with the same number. Appendix~\ref{app:ac} gives, for every AC, the automated tests and the manual case.
+
+\textbf{Level ladder (AC-36).} Level N played 40 games against level N$-$1 from 20 fixed openings with colours swapped, on a PC (Intel i7-12700H). Every step passes the 55\,\% target, so the level table of A01 is unchanged.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Pair} & \textbf{Win} & \textbf{Draw} & \textbf{Loss} & \textbf{Score} & \textbf{AC-36} \\ \hline
+2 v 1 & 35 & 5 & 0 & 93.8\,\% & pass \\ \hline
+3 v 2 & 37 & 3 & 0 & 96.2\,\% & pass \\ \hline
+4 v 3 & 40 & 0 & 0 & 100.0\,\% & pass \\ \hline
+5 v 4 & 35 & 2 & 3 & 90.0\,\% & pass \\ \hline
+6 v 5 & 37 & 3 & 0 & 96.2\,\% & pass \\ \hline
+7 v 6 & 38 & 2 & 0 & 97.5\,\% & pass \\ \hline
+8 v 7 & 24 & 12 & 4 & 75.0\,\% & pass \\ \hline
+\end{tabular}
+\caption{Level ladder, 40 games per pair (score of the higher level).}
+\end{table}
+
+On the busy PC no move exceeded its hard limit by more than 1\,ms, inside AC-06's ``limit plus 500\,ms''.
+
+\textbf{Manual run.} The 39 manual cases are written in \texttt{docs/test/manual-tests.md} with set-up steps and commands. All 39 cases were run by the student and pass, with no crash or ANR; the results are in Appendix~\ref{app:tc}. So every Must and every Should acceptance criterion is met.
+
+\textbf{Quality gate.} \texttt{./gradlew assembleDebug testDebugUnitTest lintDebug} passes with 0 lint errors; the 13 lint warnings are all ``newer version available'' notices for dependencies, kept because the newer versions need a newer Kotlin than the project's.
+
+% ======================= 2.6 SECURITY / PERF =======================
+\section{Security and Performance}
+\label{sec:secperf}
+
+\subsection{Security and privacy}
+
+\begin{itemize}
+\item \textbf{No secrets in the repository.} The Jamendo \texttt{client\_id} is read from \texttt{local.properties} (ignored by Git) into \texttt{BuildConfig}. A unit test fails if \texttt{local.properties} is not ignored; the HTTP client has no logging interceptor, so the key stays out of the logs. A build without a key still runs, and the Songs panel shows ``not set up''.
+\item \textbf{Permissions at the moment of use.} No permission is asked at launch. Audio read is asked when the On device tab opens, with denied and permanently denied states; notifications are asked when playback starts, and playback works if they are refused. The manifest declares only internet, audio read, foreground media playback, notifications and wake lock.
+\item \textbf{Network.} All traffic uses HTTPS because the manifest sets \texttt{usesCleartextTraffic=false}.
+\item \textbf{Privacy.} The app has no accounts or analytics. Games, progress and settings stay on the device, and backup is disabled (\texttt{allowBackup=false}).
+\item \textbf{Licences.} The app is GPL-3.0-or-later because it contains Stockfish NNUE code. All 187 release-runtime Android artifacts are Apache-2.0, the 34 Rust packages in the native library have permissive licences, and the NNUE networks are CC0.
+\end{itemize}
+
+\subsection{Performance}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|p{6.4cm}|p{2.6cm}|p{4.0cm}|c|}
+\hline
+\textbf{Item} & \textbf{Limit} & \textbf{Measured} & \textbf{Result} \\ \hline
+Release APK & $\le$ 120\,MB & 102.5\,MB & Pass \\ \hline
+Native library, arm64-v8a / x86\_64 & $\le$ 4\,MB each & 1.93 / 1.86\,MB & Pass \\ \hline
+Puzzle asset & $\le$ 1.5\,MB & 0.78\,MB & Pass \\ \hline
+Included audio & $\le$ 15\,MB & 9.23\,MB & Pass \\ \hline
+Engine reply, all levels (PC) & limit + 500\,ms & worst case limit + 1\,ms & Pass \\ \hline
+Storage after the NNUE copy & $\le$ 250\,MB & about 215\,MB (computed) & Estimate \\ \hline
+\end{tabular}
+\caption{Size and speed against NFR-Z1 and NFR-P2.}
+\end{table}
+
+The interface stays smooth because no engine call runs on the main thread, the NNUE networks are loaded only when a level-7 or level-8 game starts (NFR-P6), and the user's turn starts no search (NFR-B1). Most of the APK size is the NNUE networks (76\,MB); without them the APK would be about 26\,MB.
+
+% ======================= 2.7 BUILD =======================
+\section{Build, Deployment and Documentation}
+\label{sec:build}
+
+\textbf{Build from the repository.} The compiled native libraries are committed with their SHA-256 in \texttt{engine/BUILD\_INFO.txt}, so a clone builds with only JDK 17 and the Android SDK; Rust, the NDK and \texttt{cargo-ndk} are needed only to rebuild the engine with \texttt{scripts/build-engine.sh} (AC-35). The steps in the README are:
+
+\begin{lstlisting}[language=bash]
+# local.properties (gitignored): sdk.dir=..., JAMENDO_CLIENT_ID= (optional)
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+\end{lstlisting}
+
+\textbf{Installable build.} The debug APK (111.5\,MB) installs on arm64 phones and x86\_64 emulators with Android 8.0 (API 26) or later. The release APK is built but unsigned, as the project has no signing key.
+
+\textbf{Documentation.} The README covers requirements, set-up, commands, the engine build, the puzzle pipeline, online music and licences. \texttt{docs/spec/} holds the specification that A01 summarised, \texttt{docs/spec/CHANGELOG.md} the change log, \texttt{docs/test/} the manual cases, the ladder and the size report, and \texttt{THIRD\_PARTY\_NOTICES.md} every third-party licence.
+
+% ======================= 2.8 DEMO =======================
+\section{Demo Script}
+\label{sec:demo}
+
+The demo runs on a phone in airplane mode first, to show that the core works offline, then online for the Online tab. It takes about eight minutes.
+
+\begin{enumerate}
+\item \textbf{Home} (AC-01). Start the app from cold and show the three tiles and the Resume card.
+\item \textbf{Music first} (AC-20, AC-22). Play an included track, and the mini player appears.
+\item \textbf{Game at level 3} (AC-02 to AC-04, AC-25). Play a few moves while the music continues under the move sounds, and show the legal-move dots and a castle.
+\item \textbf{Debug position} (AC-04, AC-05). Load ``promotion'' and then ``mate in one'' to show the picker and the result dialog.
+\item \textbf{Cancel and resume} (AC-07, AC-10). Start a level-8 game, press Undo during the search, then kill the app from Recents and reopen it to resume.
+\item \textbf{Puzzles} (AC-13 to AC-16). Play a wrong move, then the correct line, and show the rating change; then open Themes and statistics.
+\item \textbf{Online} (AC-27, AC-39). Turn airplane mode off, play a Jamendo song and then a radio station, and lock the screen to show the notification.
+\item \textbf{About} (AC-33, AC-38). Run the engine self-test and open a credit pop-up.
+\end{enumerate}
+
+% ======================= CHANGES =======================
+\section{Changes against the Specification}
+\label{sec:changes}
+
+Every change to the design made during implementation is logged with its reason in the change log, \texttt{docs/spec/CHANGELOG.md}, and the main ones are listed below.
+
+\small
+\begin{longtable}{|p{1.9cm}|p{6.4cm}|p{6.0cm}|}
+\hline
+\textbf{Date, AC} & \textbf{Change} & \textbf{Reason} \\ \hline
+\endfirsthead
+\hline
+\textbf{Date, AC} & \textbf{Change} & \textbf{Reason} \\ \hline
+\endhead
+11 Nov, AC-29 & Bridge protocol details were fixed: the en passant flag, a new \texttt{bad\_level} error, and the en passant square in the FEN only when a capture is possible & Fixed while building the bridge (T05) \\ \hline
+12 Nov, AC-34 & Puzzle filters loosened in the two edge rating bands; 3,996 puzzles instead of 4,000 (333 per band) & The edge bands had too few puzzles with the strict filter \\ \hline
+12 Nov, AC-12, 17, 19 & Database versions 2 to 4 with auto-migrations for the puzzle, track and setting tables & Each task added its tables \\ \hline
+12 Nov, AC-37 & The NNUE networks are copied to storage, the big one is committed gzipped, a 150\,MB free-space check runs first, and a failure offers ``Continue at level 6'' & GitHub refuses files over 100\,MB; Stockfish's loader reads files \\ \hline
+12 Nov, AC-27, 39 & An empty Jamendo answer is repeated once, radio keeps only https streams without HLS, and dependency versions are pinned & Found in the live API check; newer libraries need a newer Kotlin \\ \hline
+12 Nov, AC-36 & Level table unchanged after the ladder & Every step scored 75 to 100\,\% \\ \hline
+12 Nov, AC-28, 31 & TalkBack now announces each move, and rows with fixed heights grow with the text & AC-31 asks for both at 200\,\% font \\ \hline
+12 Nov, AC-38 & Credit rows open pop-ups with the full text and one link & Consistent with the music credits \\ \hline
+3 Dec, AC-22, 27, 31, 39 & Button and tab wording fixed, long titles scroll, and the Online tab opens with the Lofi chip loaded & Found in the student's review on the phone \\ \hline
+4 Dec, AC-31, 38 & Icons switched to Material Symbols, board marks redrawn with shapes to reach 3:1 contrast, and the portrait board runs edge to edge & Contrast was 1.2:1 to 1.9:1, and some states used colour alone \\ \hline
+10 to 15 Dec, AC-13, AC-38 & A new adaptive launcher icon was added, and the ``Source game'' link was removed from the solved puzzle while the Lichess credit on About stays & Final polish before submission; the CC0 licence asks for no attribution \\ \hline
+\end{longtable}
+\normalsize
+
+% ======================= LIMITS =======================
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Level strength on a phone.} The ladder was played on a PC. On a slower phone, levels 6 to 8 more often stop at the hard limit than at the depth cap; replies stay within the limit (TC-06), but those levels may be weaker than on the PC.
+\item \textbf{Storage estimate.} The storage used after the NNUE copy (about 215\,MB) is computed from the file sizes; a reading from the phone's storage settings would confirm it.
+\item \textbf{32-bit phones.} The native library is built for arm64-v8a and x86\_64 only, as specified (NFR-C3); on a 32-bit phone the app installs but the engine is unavailable.
+\item \textbf{Mockups.} The screens were built from the written screen specification; no hi-fi mockups or clickable prototype were made.
+\item \textbf{Future work.} The next steps are game history (FR-10), a daily puzzle (FR-18), an Elo estimate for each level, and a smaller download that fetches the NNUE networks when they are first needed.
+\end{itemize}
+
+% ======================= AI USE =======================
+\section{Use of AI Tools}
+
+AI coding assistants (Claude and Grok) converted the chess enigne to Rust, bridged the NNUE from C++ and helped written most of the Kotlin code.
+
+% ======================= CONCLUSION =======================
+\section{Conclusion}
+
+OneBoard Chess implements every Must and Should requirement of the A01 specification on the architecture A01 designed: a Rust engine behind a stateless JNI bridge, a pure-Kotlin domain layer and Compose screens with one state per screen. The engine was made correct before the app was built on it, and 506 automated tests (410 Kotlin, 96 Rust) and a 280-game ladder back the result. The app plays chess at eight levels, trains with 3,996 puzzles and plays music, all offline, with online songs and radio when a network is available.
+
+% ======================= APPENDIX =======================
+\appendix
+
+\section{Acceptance Criteria and Their Tests}
+\label{app:ac}
+
+``Unit'' and ``engine'' list automated tests that pass; every AC also has the manual case TC with the same number (Appendix~\ref{app:tc}).
+
+\small
+\begin{longtable}{|p{1.2cm}|p{1.1cm}|p{6.2cm}|p{5.8cm}|}
+\hline
+\textbf{AC} & \textbf{Prio.} & \textbf{Criterion (short)} & \textbf{Automated tests} \\ \hline
+\endfirsthead
+\hline
+\textbf{AC} & \textbf{Prio.} & \textbf{Criterion (short)} & \textbf{Automated tests} \\ \hline
+\endhead
+AC-01 & Must & Home in 3\,s, tiles, Resume card & Unit: HomeUiState, Routes \\ \hline
+AC-02 & Must & New game sheet, engine first as Black & Unit: GameViewModel \\ \hline
+AC-03 & Must & Only engine-legal targets & Unit: GameViewModel, GameScreenLogic \\ \hline
+AC-04 & Must & Castling, en passant, promotion & Unit: GameViewModel; engine: special moves \\ \hline
+AC-05 & Must & Endings with a dialog & Unit: GameUseCases; engine: endings \\ \hline
+AC-06 & Must & Reply within limit + 500\,ms & Unit: RequestEngineMove; engine: search control; ladder \\ \hline
+AC-07 & Must & Search stopped in 300\,ms & Unit: GameViewModel; engine: search control \\ \hline
+AC-08 & Should & Undo and resign & Unit: GameViewModel \\ \hline
+AC-09 & Should & SAN list, highlights, captures & Unit: CapturedPieces; engine: SAN \\ \hline
+AC-10 & Must & Resume after kill & Unit: RoomGameRepository, ResumeGame \\ \hline
+AC-11 & Should & Settings persist & Unit: RoomSettingsRepository, SettingsViewModel \\ \hline
+AC-12 & Must & Puzzles offline in 3\,s & Unit: PuzzleImporter, PuzzleManifest \\ \hline
+AC-13 & Must & Puzzle flow & Unit: PuzzleSession, PuzzleFixture \\ \hline
+AC-14 & Must & Correct, mating, wrong move & Unit: PuzzleSession \\ \hline
+AC-15 & Must & Hint and Solution & Unit: PuzzleSession, PuzzleViewModel \\ \hline
+AC-16 & Must & Rating formula & Unit: PuzzleRating \\ \hline
+AC-17 & Must & Next-puzzle choice & Unit: PuzzleSelector, RoomPuzzleRepository \\ \hline
+AC-18 & Should & Themes & Unit: ThemesViewModel \\ \hline
+AC-19 & Should & Statistics & Unit: PuzzleStats \\ \hline
+AC-20 & Must & Included tracks & Unit: BundledTracksManifest, TracksManifestParser \\ \hline
+AC-21 & Must & Device library and permission & Unit: RoomLibraryRepository, MusicViewModel \\ \hline
+AC-22 & Must & Playback controls & Unit: MusicUseCases \\ \hline
+AC-23 & Must & Background play & Manual only \\ \hline
+AC-24 & Must & Mini player and Now Playing & Manual only \\ \hline
+AC-25 & Must & Move sounds over music & Unit: PlayMoveSound, AudioFocusSourceScan \\ \hline
+AC-26 & Must & No audio gap at level 8 & Manual only \\ \hline
+AC-27 & Should & Jamendo songs & Unit: OnlineMappers, OnlineMusicRepository, OnlineViewModel \\ \hline
+AC-28 & Must & All states exist & Lint; code review (T23) \\ \hline
+AC-29 & Must & Offline and engine errors & Unit: SnapshotParser (error codes); engine: bridge \\ \hline
+AC-30 & Must & No secrets & Unit: SecretsGitignore \\ \hline
+AC-31 & Should & Accessibility & Unit: BoardColors (contrast), BoardGeometry \\ \hline
+AC-32 & Must & Engine rules & Engine: perft, special moves, endings, SAN, FEN, games, playouts \\ \hline
+AC-33 & Should & Self-test & Unit: RunEngineSelfTest, AboutViewModel; engine: bridge \\ \hline
+AC-34 & Must & Puzzles valid & Engine: shipped puzzles; unit: ShippedPuzzles \\ \hline
+AC-35 & Must & Builds without Rust & Gradle build; BUILD\_INFO hashes \\ \hline
+AC-36 & Should & Level ladder & Ladder report \\ \hline
+AC-37 & Must & NNUE preparation & Unit: NnueInstaller, PrepareStrongEngine; engine: NNUE load errors \\ \hline
+AC-38 & Must & Licences and credits & Unit: AboutCredits, LicenceName \\ \hline
+AC-39 & Should & Radio & Unit: LiveStreamWatchdog, OnlineViewModel, UserAgentInterceptor \\ \hline
+\end{longtable}
+\normalsize
+
+\section{Manual Test Results}
+\label{app:tc}
+
+Devices: emulator (Pixel 6 class, x86\_64, API 37) and the student's arm64 phone. Release rule: all Must cases pass, Should cases pass or are logged, and no crash or ANR in the whole run.
+
+\small
+\begin{longtable}{|p{1.2cm}|p{5.4cm}|p{1.2cm}|p{6.4cm}|}
+\hline
+\textbf{TC} & \textbf{Topic} & \textbf{Prio.} & \textbf{Result (device, date, notes)} \\ \hline
+\endfirsthead
+\hline
+\textbf{TC} & \textbf{Topic} & \textbf{Prio.} & \textbf{Result (device, date, notes)} \\ \hline
+\endhead
+TC-01 & Home and navigation & Must & Pass, 12 Nov 2026 \\ \hline
+TC-02 & New game sheet & Must & Pass (student) \\ \hline
+TC-03 & Selecting and moving & Must & Pass (student) \\ \hline
+TC-04 & Castling, en passant, promotion & Must & Pass (student) \\ \hline
+TC-05 & Game endings and resign & Must & Pass (student) \\ \hline
+TC-06 & Engine response time & Must & Pass (student) \\ \hline
+TC-07 & Search cancelled & Must & Pass (student) \\ \hline
+TC-08 & Undo and resign confirmation & Should & Pass (student) \\ \hline
+TC-09 & Move list, highlights, captured pieces & Should & Pass (student) \\ \hline
+TC-10 & Resume after process kill & Must & Pass (student) \\ \hline
+TC-11 & Settings & Should & Pass (student) \\ \hline
+TC-12 & Puzzles offline, first open & Must & Pass (student) \\ \hline
+TC-13 & Puzzle flow & Must & Pass (student) \\ \hline
+TC-14 & Correct, mating and wrong moves & Must & Pass (student) \\ \hline
+TC-15 & Hint and Solution & Must & Pass (student) \\ \hline
+TC-16 & Rating change & Must & Pass (student) \\ \hline
+TC-17 & Next-puzzle choice & Must & Pass (student) \\ \hline
+TC-18 & Themes & Should & Pass (student) \\ \hline
+TC-19 & Statistics & Should & Pass (student) \\ \hline
+TC-20 & Included tracks & Must & Pass (student) \\ \hline
+TC-21 & Device library and permission & Must & Pass (student) \\ \hline
+TC-22 & Playback controls & Must & Pass (student) \\ \hline
+TC-23 & Background play and notification & Must & Pass (student) \\ \hline
+TC-24 & Mini player and Now Playing & Must & Pass (student) \\ \hline
+TC-25 & Move sounds over music & Must & Pass (student) \\ \hline
+TC-26 & No audio gap at level 8 & Must & Pass (student) \\ \hline
+TC-27 & Jamendo songs & Should & Pass (student) \\ \hline
+TC-28 & States on every screen & Must & Pass (student) \\ \hline
+TC-29 & Airplane mode and engine error & Must & Pass (student) \\ \hline
+TC-30 & No secrets & Must & Pass (student) \\ \hline
+TC-31 & TalkBack and 200\,\% font & Should & Pass (student) \\ \hline
+TC-32 & Engine tests & Must & Pass, 15 Dec 2026 (\texttt{cargo test}: 96 pass) \\ \hline
+TC-33 & Engine self-test & Should & Pass (student) \\ \hline
+TC-34 & Puzzle validation & Must & Pass (3,996 valid, 0 invalid) \\ \hline
+TC-35 & Build without Rust & Must & Pass (student) \\ \hline
+TC-36 & Level ladder & Should & Pass on the PC, 12 Nov 2026 \\ \hline
+TC-37 & NNUE preparation & Must & Pass (student) \\ \hline
+TC-38 & Licences and credits & Must & Pass (student) \\ \hline
+TC-39 & Radio & Should & Pass (student) \\ \hline
+\end{longtable}
+\normalsize
+
+\end{document}
