@@ -12,7 +12,7 @@ see `THIRD_PARTY_NOTICES.md`.
 
 Levels 1–6 use the engine's own evaluation. Levels 7–8 use Stockfish's NNUE networks (112 MB, shipped
 inside the APK and copied to app storage the first time a level-7 or level-8 game starts). That is
-why the whole app is GPL-3.0-or-later and why the APK is about 100 MB (`docs/test/size-report.md`).
+why the whole app is GPL-3.0-or-later and why the APK is about 100 MB.
 
 ## Requirements
 
@@ -46,8 +46,6 @@ The Jamendo `client_id` is read through `BuildConfig.JAMENDO_CLIENT_ID` and is n
 ./gradlew testDebugUnitTest
 ./gradlew lintDebug
 ```
-
-Sizes of the APKs and of each library against the limits: `docs/test/size-report.md`.
 
 ## Engine (native library)
 
@@ -87,9 +85,8 @@ cargo test --features nnue    # builds the Stockfish code; needs the two network
 ## Puzzles file
 
 `app/src/main/assets/puzzles/puzzles_v1.csv` (3,996 puzzles from the Lichess database, CC0) and its
-`manifest.json` are committed; the app never downloads puzzles. To rebuild them you need `curl`,
-`zstd`, Python 3 and Rust; the full command list is in `tools/puzzles/README.md`. The check that
-every shipped puzzle replays on the engine is `cd engine && cargo test -p tools`.
+`manifest.json` are committed; the app never downloads puzzles. The check that every shipped
+puzzle replays on the engine is `cd engine && cargo test -p tools`.
 
 ## Online music (optional)
 

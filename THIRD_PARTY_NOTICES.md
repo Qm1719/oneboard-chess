@@ -3,7 +3,7 @@
 The app is GPL-3.0-or-later (see `LICENSE`). This file lists every third-party item that is in the
 repository or in the APK, with its licence: the chess symbols, the puzzle data, Stockfish and its
 networks, the music, the sounds, the online services and every library. It was completed and
-checked in T25 on 2026-11-12; the size of each part is in `docs/test/size-report.md`.
+checked in T25 on 2026-11-12.
 
 ## Chess piece symbols (T09)
 
@@ -31,7 +31,7 @@ symbols described above.
 `app/src/main/assets/puzzles/puzzles_v1.csv` is a subset of 3,996 rows of the Lichess puzzle
 database (`https://database.lichess.org/lichess_db_puzzle.csv.zst`, file of 2026-11-01), released
 by lichess.org under Creative Commons CC0 1.0. Columns and lines are unchanged except that the
-`DailyDate` column is dropped. How the subset is built: `tools/puzzles/README.md`.
+`DailyDate` column is dropped. The committed CSV is the shipped subset.
 
 ## Stockfish NNUE code and networks (T26)
 

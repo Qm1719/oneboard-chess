@@ -9,8 +9,6 @@
 \usepackage{inputenc}
 \usepackage{amsmath}
 \usepackage{lastpage}
-\usepackage[backend=biber, style=numeric, sorting=ynt]{biblatex}
-\addbibresource{references.bib}
 \usepackage{enumerate}
 \usepackage{color}
 \usepackage{listings}
@@ -179,7 +177,7 @@ The report follows the eight assessment criteria of Assignment~02, and Table~\re
 
 \subsection{Conventions}
 
-The ids are those of A01 and the specification in \texttt{docs/spec/}: FR (functional requirement), NFR, AC (acceptance criterion), TC (manual test case, same number as its AC), S (screen), T (task in \texttt{TASKS.md}), R (risk). ``Unit test'' means a Kotlin JVM test under \texttt{app/src/test}; ``engine test'' means a Rust test run with \texttt{cargo test}.
+The ids are those of A01: FR (functional requirement), NFR, AC (acceptance criterion), TC (manual test case, same number as its AC), S (screen), T (implementation task), R (risk). ``Unit test'' means a Kotlin JVM test under \texttt{app/src/test}; ``engine test'' means a Rust test run with \texttt{cargo test}.
 
 % ======================= 1 OVERVIEW =======================
 \section{The App as Built}
@@ -301,7 +299,7 @@ Each screen has one immutable \texttt{UiState} exposed as a \texttt{StateFlow}, 
 
 \subsection{The engine work}
 
-The engine audit made before coding (\texttt{docs/spec/engine-audit.md}) listed 13 weak spots in the existing engine. The ones that blocked the app were fixed in Rust before any chess screen was built:
+The engine audit made before coding listed 13 weak spots in the existing engine. The ones that blocked the app were fixed in Rust before any chess screen was built:
 
 \begin{table}[h]
 \centering\small
@@ -324,7 +322,7 @@ NNUE (levels 7 and 8) was added in T26 on top of a working classical bridge, as 
 
 \subsection{Git history}
 
-Work followed \texttt{TASKS.md}: one task, one branch, one merge, with the commit message naming the task and its acceptance criteria (for example \texttt{T15: puzzle domain logic (AC-13, AC-14, AC-15, AC-16, AC-17)}). The history has 57 commits, 24 of them merges from 25 branches, between 11 November and 15 December 2026, in the dependency order of A01's work plan: scaffold, engine (T01--T05), chess in Kotlin (T06--T12), puzzles (T13--T16), music (T17--T20) and hardening (T21--T26).
+Work followed one task, one branch, one merge, with the commit message naming the task and its acceptance criteria (for example \texttt{T15: puzzle domain logic (AC-13, AC-14, AC-15, AC-16, AC-17)}). The history has 57 commits, 24 of them merges from 25 branches, between 11 November and 15 December 2026, in the dependency order of A01's work plan: scaffold, engine (T01--T05), chess in Kotlin (T06--T12), puzzles (T13--T16), music (T17--T20) and hardening (T21--T26).
 
 % ======================= 2.3 UI/UX =======================
 \section{Implemented UI/UX}
@@ -363,7 +361,7 @@ All 14 screens of A01 are built, with the navigation map of Figure~\ref{fig:navi
 
 \subsection{Visual design}
 
-The screens use one Material 3 colour scheme from the seed \#415F91 with dynamic colour off, so the board looks the same on every phone, in light and dark themes. Icons are Google's Material Symbols (Rounded). The launcher icon is an adaptive icon (a pawn wearing headphones, amber on navy) with a monochrome layer for themed icons on Android 13 and later. The text of A01's screen specification (\texttt{docs/spec/screens.md}) is the visual source of truth: hi-fi mockups were not drawn, so the screens were built from that text and reviewed on the phone (change log, 3 December 2026).
+The screens use one Material 3 colour scheme from the seed \#415F91 with dynamic colour off, so the board looks the same on every phone, in light and dark themes. Icons are Google's Material Symbols (Rounded). The launcher icon is an adaptive icon (a pawn wearing headphones, amber on navy) with a monochrome layer for themed icons on Android 13 and later. A01's screen specification is the visual source of truth: hi-fi mockups were not drawn, so the screens were built from that text and reviewed on the phone (change log, 3 December 2026).
 
 \subsection{Loading, empty and error states}
 
@@ -411,7 +409,7 @@ Play, puzzles, included tracks and the cached device library work with no networ
 \section{Testing}
 \label{sec:tests}
 
-Testing follows the five layers of A01 (\texttt{docs/spec/test-strategy.md}).
+Testing follows the five layers of A01.
 
 \begin{table}[h]
 \centering\small
@@ -449,7 +447,7 @@ Manual cases & TC-01 to TC-39, one per acceptance criterion & See below \\ \hlin
 
 On the busy PC no move exceeded its hard limit by more than 1\,ms, inside AC-06's ``limit plus 500\,ms''.
 
-\textbf{Manual run.} The 39 manual cases are written in \texttt{docs/test/manual-tests.md} with set-up steps and commands. All 39 cases were run by the student and pass, with no crash or ANR; the results are in Appendix~\ref{app:tc}. So every Must and every Should acceptance criterion is met.
+\textbf{Manual run.} All 39 manual cases were run by the student and pass, with no crash or ANR; the results are in Appendix~\ref{app:tc}. So every Must and every Should acceptance criterion is met.
 
 \textbf{Quality gate.} \texttt{./gradlew assembleDebug testDebugUnitTest lintDebug} passes with 0 lint errors; the 13 lint warnings are all ``newer version available'' notices for dependencies, kept because the newer versions need a newer Kotlin than the project's.
 
@@ -500,7 +498,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 \textbf{Installable build.} The debug APK (111.5\,MB) installs on arm64 phones and x86\_64 emulators with Android 8.0 (API 26) or later. The release APK is built but unsigned, as the project has no signing key.
 
-\textbf{Documentation.} The README covers requirements, set-up, commands, the engine build, the puzzle pipeline, online music and licences. \texttt{docs/spec/} holds the specification that A01 summarised, \texttt{docs/spec/CHANGELOG.md} the change log, \texttt{docs/test/} the manual cases, the ladder and the size report, and \texttt{THIRD\_PARTY\_NOTICES.md} every third-party licence.
+\textbf{Documentation.} The README covers requirements, set-up, commands, the engine build, the shipped puzzles, online music and licences. This report holds the change log, the ladder, the size table and the manual results. \texttt{THIRD\_PARTY\_NOTICES.md} lists every third-party licence.
 
 % ======================= 2.8 DEMO =======================
 \section{Demo Script}
@@ -523,7 +521,7 @@ The demo runs on a phone in airplane mode first, to show that the core works off
 \section{Changes against the Specification}
 \label{sec:changes}
 
-Every change to the design made during implementation is logged with its reason in the change log, \texttt{docs/spec/CHANGELOG.md}, and the main ones are listed below.
+The main changes to the design made during implementation are listed below with their reasons.
 
 \small
 \begin{longtable}{|p{1.9cm}|p{6.4cm}|p{6.0cm}|}
