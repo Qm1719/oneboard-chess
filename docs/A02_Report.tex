@@ -488,7 +488,7 @@ The interface stays smooth because no engine call runs on the main thread, the N
 \section{Build, Deployment and Documentation}
 \label{sec:build}
 
-\textbf{Build from the repository.} The compiled native libraries are committed with their SHA-256 in \texttt{engine/BUILD\_INFO.txt}, so a clone builds with only JDK 17 and the Android SDK; Rust, the NDK and \texttt{cargo-ndk} are needed only to rebuild the engine with \texttt{scripts/build-engine.sh} (AC-35). The steps in the README are:
+\textbf{Build from the repository.} The public source is \url{https://github.com/Qm1719/oneboard-chess}. The compiled native libraries are committed with their SHA-256 in \texttt{engine/BUILD\_INFO.txt}, so a clone builds with JDK 17 and the Android SDK. Rust, the NDK and \texttt{cargo-ndk} are needed to rebuild the engine with \texttt{scripts/build-engine.sh} (AC-35). The steps in the README are:
 
 \begin{lstlisting}[language=bash]
 # local.properties (gitignored): sdk.dir=..., JAMENDO_CLIENT_ID= (optional)
@@ -498,7 +498,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 \textbf{Installable build.} The debug APK (111.5\,MB) installs on arm64 phones and x86\_64 emulators with Android 8.0 (API 26) or later. The release APK is built but unsigned, as the project has no signing key.
 
-\textbf{Documentation.} The README covers requirements, set-up, commands, the engine build, the shipped puzzles, online music and licences. This report holds the change log, the ladder, the size table and the manual results. \texttt{THIRD\_PARTY\_NOTICES.md} lists every third-party licence.
+\textbf{Documentation.} The README covers requirements, set-up, commands, the engine build, the shipped puzzles, online music and licences. This report holds the change log, the ladder, the size table and the manual results. \texttt{THIRD\_PARTY\_NOTICES.md} lists every third-party licence. The About and credits screen shows the same repository URL under Get the source code.
 
 % ======================= 2.8 DEMO =======================
 \section{Demo Script}
