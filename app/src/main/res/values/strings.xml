@@ -244,8 +244,7 @@
     <string name="about_licence">GPL-3.0-or-later</string>
     <string name="about_copyright">Copyright © 2026 qm1719</string>
     <string name="about_source_code">Get the source code</string>
-    <!-- TODO before release: replace with the public repository URL (also used for the notices link). -->
-    <string name="about_source_url" translatable="false">https://github.com/OWNER/REPO</string>
+    <string name="about_source_url" translatable="false">https://github.com/Qm1719/oneboard-chess</string>
     <string name="about_engine_version">Engine: %1$s</string>
     <string name="about_engine_version_loading">Engine: reading version…</string>
     <string name="about_engine_unavailable">Engine: not available on this device</string>
